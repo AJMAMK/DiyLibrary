@@ -83,6 +83,8 @@ textarea{resize:vertical}
         <button class="pri" style="width:100%" id="u-go">Create account</button>
         <p class="small mut" id="up-msg"></p>
       </form>
+      <div class="guestbox"><h4>Visiting a library?</h4><p class="small mut" style="margin:0 0 10px">Enter the code you were given to browse it. No account needed.</p>
+        <form class="row" id="g-form"><input id="g-code" placeholder="Library code" maxlength="8" autocomplete="off" style="flex:1 1 150px;width:auto;text-transform:uppercase;letter-spacing:.12em"><button class="pri">Open library</button></form><p class="small" id="g-msg" style="margin:8px 0 0"></p></div>
       <p class="small mut" style="margin:18px 0 0"><a href="#guide">How to use DiyLibrary</a></p>
     </div>
   </div>
@@ -105,13 +107,14 @@ textarea{resize:vertical}
 <aside class="side">
   <a class="logo" href="#library"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M16 5C12 2 6 2 2 4v17c4-2 10-2 14 1 4-3 10-3 14-1V4c-4-2-10-2-14 1z"/><path d="M16 5v17"/></svg><span>DiyLibrary</span></a>
   <nav>
-    <a href="#library"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15-3.5 1z"/></svg>Library</a>
-    <a href="#collections"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Collections</a>
-    <a href="#add"><svg viewBox="0 0 24 24"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"/></svg>Add items</a>
-    <span class="sep"></span>
-    <a href="#lending"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Lending<i class="nb" id="nb-l" hidden></i></a>
-    <a href="#mine"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>My borrowing<i class="nb" id="nb-m" hidden></i></a>
-    <a href="#shared"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 20c0-2.6 1.4-4.5 3.5-4.5S21 17.4 21 20"/></svg>Sharing</a>
+    <a class="own" href="#library"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15-3.5 1z"/></svg>Library</a>
+    <a class="own" href="#collections"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Collections</a>
+    <a class="own" href="#add"><svg viewBox="0 0 24 24"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"/></svg>Add items</a>
+    <span class="sep own"></span>
+    <a class="own" href="#lending"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Lending<i class="nb" id="nb-l" hidden></i></a>
+    <a href="#mine"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>My borrowing</a>
+    <a href="#messages"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Messages<i class="nb" id="nb-m" hidden></i></a>
+    <a href="#shared"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 20c0-2.6 1.4-4.5 3.5-4.5S21 17.4 21 20"/></svg><span class="own">Sharing</span><span class="gonly">Libraries</span></a>
     <span class="sep"></span>
     <a href="#guide"><svg viewBox="0 0 24 24"><path d="M4 5c3-1.3 5.5-1.3 8 0v15c-2.5-1.3-5-1.3-8 0zM12 5c2.5-1.3 5-1.3 8 0v15c-3-1.3-5.5-1.3-8 0"/></svg>Support guide</a>
     <a href="#account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Settings</a>
@@ -316,6 +319,7 @@ td.num{text-align:right;white-space:nowrap}
         <div class="picker"><input id="li-q" type="search" placeholder="Search title, author or ISBN to add…" autocomplete="off" aria-label="Find a book to lend"><div class="plist" id="li-list" hidden></div></div>
         <div class="cart" id="cart"></div>
         <div class="dates"><label class="fl">Checked out<input type="date" id="l-from"></label><label class="fl">Due back<input type="date" id="l-due"></label></div>
+        <div id="l-pol"></div>
       </div>
       <div class="card"><h3>Patron</h3>
         <div class="picker" id="lp-pick"><input id="lp-q" type="search" placeholder="Search name, email or patron ID…" autocomplete="off" aria-label="Find a patron"><div class="plist" id="lp-list" hidden></div></div>
@@ -329,10 +333,9 @@ td.num{text-align:right;white-space:nowrap}
   <div data-lp="reqs" hidden><div id="reqs"></div></div>
   <div data-lp="holds" hidden><div id="lh-tbl"></div></div>
   <div data-lp="patrons" hidden>
-    <input id="pt-q" type="search" placeholder="Search patrons by number, name, phone or email…" style="max-width:520px;margin-top:16px" aria-label="Search patrons">
-    <div id="pt-detail"></div>
+    <div class="ptbar"><input id="pt-q" type="search" placeholder="Search by number, name, phone, email or nationality…" aria-label="Search patrons"><div class="fchips" id="pt-f"><button data-pf="all" class="on">All</button><button data-pf="out">Borrowing</button><button data-pf="od">Overdue</button><button data-pf="fee">Fees owed</button></div><button class="pri" id="pt-new">+ New patron</button></div>
+    <p class="small mut" id="pt-count" style="margin:8px 0 0"></p>
     <div id="pt-tbl"></div>
-    <form class="card" id="pf" style="margin-top:22px"><h3 id="pf-t">Add a patron</h3><div class="g2"><label class="fl">Name *<input id="pf-n" required></label><label class="fl">Patron ID<input id="pf-id" placeholder="Created automatically"></label><label class="fl">Email<input id="pf-e" type="email"></label><label class="fl">Phone<input id="pf-p" type="tel"></label></div><div class="row"><button class="pri">Save patron</button><button type="button" class="ghost" id="pf-x" hidden>Cancel</button></div><p class="small mut" style="margin-bottom:0">Patron details are private to your account.</p></form>
   </div>
 </section>
 
@@ -454,9 +457,9 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
 </style>
 <section id="v-shared" class="view" hidden>
   <div id="sh-home">
-    <div class="head"><div><h2>Sharing</h2><p class="mut" style="margin:0">Share your library with a code, or open someone else's.</p></div></div>
+    <div class="head"><div><h2><span class="own">Sharing</span><span class="gonly">Libraries</span></h2><p class="mut" style="margin:0"><span class="own">Share your library with a code, or open someone else's.</span><span class="gonly">Libraries you can browse. Enter another code to open one more.</span></p></div></div>
     <div class="two">
-      <div class="card"><h3>Your share code</h3>
+      <div class="card own"><h3>Your share code</h3>
         <p class="small mut" style="margin:0">Anyone with this code can browse your books, locations and availability. They can't change anything. Prices and purchase details are stored privately in your account and are never shared.</p>
         <div class="code" id="mycode">······</div>
         <div class="row"><button class="pri" id="copycode">Copy code</button><button id="resetcode">Make a new code</button></div>
@@ -475,8 +478,8 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
     </div>
   </div>
   <div id="sh-view" hidden>
-    <button class="ghost" id="shback">← Back to sharing</button>
-    <div class="head"><div><h2 id="sh-title">Library</h2><p class="mut small" id="sh-count" style="margin:0"></p></div><button id="sh-msg">Message the owner</button></div>
+    <button class="ghost" id="shback">← All libraries</button>
+    <div class="shhero"><div><div class="shk">Library</div><h2 id="sh-title">Library</h2><p id="sh-count"></p></div><div class="row"><button id="sh-msg">Message the owner</button><a class="btn" href="#mine">My borrowing</a></div></div>
     <div class="shlay"><aside class="shcol" id="sh-cols"></aside><div><input id="sq" type="search" placeholder="Search this library…" style="max-width:460px"><div id="sh-books"></div></div></div>
   </div>
 </section>
@@ -501,7 +504,9 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
     <li><div><h3>Organise with folders and tags</h3><p>Open <b>Collections</b> to see only your folders, each with a preview of the books inside. Tap <b>+ New collection</b> to make one, or create one from the book form. Open a collection to see its books; the pencil and bin buttons rename or delete it (deleting keeps the books). Use tags (signed, gift, kids…) for anything else.</p></div></li>
     <li><div><h3>Find a book, with filters</h3><p>The search bar at the top of every page finds any book. Type a title, author, ISBN or a word from the description and press Enter: each result shows its shelf, row and column, what you paid, and who has borrowed or reserved it. Tap the small filter icon inside the search bar to narrow by folder, tag, borrowed, reserved, price, reading status or shelf. Active filters show as chips under the search bar; tap one to remove it. With the search box empty, all your books are shown below, as covers or a list.</p></div></li>
     <li><div><h3>Lend books like a real library</h3><p>Open <b>Lending</b>. On <b>Lend</b>, search for one or more books (or scan them with a handheld scanner), pick a patron or type a new name to add one, check the dates, then press <b>Check out</b> or <b>Place hold</b>. <b>Checkouts</b> lists everything that's out, sorted by due date, with overdue books in red and a <b>Check in</b> button. <b>Requests</b> shows people asking to borrow a book, with their name, phone, email, date and message: press <b>Accept &amp; check out</b> (you choose the due date and can add a message), <b>Accept as hold</b> or <b>Reject</b>. Change requests (for example a later due date) appear here too. New requesters are added to your patrons automatically. <b>Holds</b> shows reserved books. <b>Patrons</b> keeps the people you lend to: search by patron number, name, phone or email, and press <b>History</b> (or tap their name) to see how many books they borrowed and exactly which ones, what they have now and anything returned late. You can mark a book returned, edit dates, delete a wrong entry or add a past loan. Patron details and borrowing history stay private.</p></div></li>
-    <li><div><h3>Chat with your patrons</h3><p>Open <b>Lending → Patrons</b> and tap a patron's name to see their history and press <b>Message</b>. You can chat with anyone who joined your library with your code or sent you a request (link a patron to their account once if needed). When they write to you, their messages appear at the top of your <b>Library</b> page under <b>New messages from patrons</b>. You can also press <b>Message</b> next to anyone under Sharing or on a request.</p></div></li>
+    <li><div><h3>Patrons, fees and messages</h3><p><b>Lending → Patrons</b> is a compact list you can search by number, name, phone, email or nationality, and filter by Borrowing, Overdue or Fees owed. Tap a patron to open their file on the side: <b>Loans</b> (every book they borrowed, with dates; mark returned, edit or delete, add past loans), <b>Fees</b> (late fees from your policy; record a payment or waive it), <b>Messages</b> and <b>Details</b> (phone, email, home address, nationality). All conversations are also on the <b>Messages</b> page. You can chat with anyone who joined your library with your code or sent you a request (link a patron to their account once if needed). When they write to you, their messages appear at the top of your <b>Library</b> page under <b>New messages from patrons</b>. You can also press <b>Message</b> next to anyone under Sharing or on a request.</p></div></li>
+    <li><div><h3>Late-return policy</h3><p>When you accept a request with <b>Accept &amp; check out</b>, choose the due date and a policy: no fee, a fee for each day late, or one fee if late, plus the text the borrower sees. Set your default in <b>Settings</b>. If a book comes back late, the fee appears in the patron's <b>Fees</b> tab, where you record payments or waive it; the borrower sees what they owe.</p></div></li>
+    <li><div><h3>Visitors without an account</h3><p>On the sign-in page, anyone can type your library code under <b>Visiting a library?</b> to browse it without an account. To borrow, they fill in the borrowing form: name, phone, email, home address and nationality. They can save an email and password later in Settings to keep access on other devices.</p></div></li>
     <li><div><h3>Borrowing from someone else: My borrowing</h3><p>When you borrow from another library, open <b>My borrowing</b>. It shows your messages with each library owner (reply there), the books you are borrowing with their <b>due dates</b>, your requests (waiting, accepted, not accepted) and books you returned. Press <b>Request a change</b> to ask for a later due date or anything else; the owner accepts or rejects it.</p></div></li>
     <li><div><h3>Browse A–Z and open a book's page</h3><p>Sort by title or author to get an A–Z bar; tap a letter to jump. Switch between List, Cover and Summary with the view menu next to the sort menu. Tap any book to open its page: set stars and reading status, move it to a collection, lend or check it in, and keep Notes and a Review in their own tabs.</p></div></li>
     <li><div><h3>Share your library</h3><p>Open <b>Sharing</b>, copy your 6-letter code and send it. Your friend enters it under <b>Open a library</b> to browse your books by collection, see if each book is on the shelf, borrowed or on hold (they never see who has it), and press <b>Request to borrow</b>, which opens a short form with their name, phone, email, date and message. Prices and purchase details are kept private in your account, so people with your code never see them. Press <b>Make a new code</b> to stop sharing. Everyone who opens your library appears under <b>People who opened your library</b>; press <b>Block</b> to shut someone out, even if they still have your code. In <b>Settings</b> you can also copy or download your catalogue as CSV, or import a CSV exported from Libib.</p><p class="small mut">Your friend needs their own free DiyLibrary account to open your library. Making a new code removes everyone who used the old one.</p></div></li>
@@ -509,13 +514,16 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
 </section>
 
 <section id="v-mine" class="view" hidden>
-  <div class="head"><div><h2>My borrowing</h2><p class="mut" style="margin:0">Books you borrowed or asked for from other people's libraries, and your messages with them.</p></div></div>
+  <div class="head"><div><h2>My borrowing</h2><p class="mut" style="margin:0">Books you borrowed or asked for from other libraries. Your conversations are in <a href="#messages">Messages</a>.</p></div></div>
   <div class="mine">
-    <div class="card"><h3>Messages</h3><div id="mine-msgs" class="inlist"></div></div>
     <div><h3 class="msec">Borrowed now</h3><div id="mine-out" class="mlist"></div></div>
     <div><h3 class="msec">My requests</h3><div id="mine-req"></div></div>
     <div><h3 class="msec">Returned</h3><div id="mine-hist"></div></div>
   </div>
+</section>
+
+<section id="v-messages" class="view" hidden>
+  <div class="mbox"><aside class="mlist2"><div class="mlh"><h2>Messages</h2><input id="mq" type="search" placeholder="Search conversations…" aria-label="Search conversations"></div><div id="mconv"></div></aside><div class="mthread" id="mthread"></div></div>
 </section>
 
 <section id="v-account" class="view" hidden>
@@ -523,12 +531,15 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
   <div class="two">
     <div class="card"><h3>Profile</h3>
       <label class="fl">Your name<input id="a-name"></label>
-      <label class="fl">Library name<input id="a-lib"></label>
-      <label class="fl">Currency<select id="a-cur"></select></label>
-      <label class="fl">Google Books API key <span class="mut" style="font-weight:400">(optional, gives more descriptions and covers)</span><input id="a-gkey" autocomplete="off" placeholder="AIza…"></label>
+      <label class="fl own">Library name<input id="a-lib"></label>
+      <label class="fl own">Currency<select id="a-cur"></select></label>
+      <label class="fl own">Google Books API key <span class="mut" style="font-weight:400">(optional, gives more descriptions and covers)</span><input id="a-gkey" autocomplete="off" placeholder="AIza…"></label>
       <div class="row"><button class="pri" id="a-save">Save changes</button><button id="signout">Sign out</button></div>
     </div>
-    <div class="card"><h3>Export</h3>
+    <div class="card own"><h3>Late-return policy</h3><p class="small mut" style="margin-top:0">Used by default when you accept a request or check out a book. You can change it for each loan.</p><div id="pol-set"></div><button class="pri" id="pol-save">Save default policy</button></div>
+    <div class="card gonly"><h3>Keep your access</h3><p class="small mut" style="margin-top:0">You are visiting as a guest on this device. Add an email and password to sign in on other devices and keep your borrowing history.</p>
+      <form id="gs-form"><label class="fl">Email<input id="gs-email" type="email" required></label><label class="fl">Password<input id="gs-pass" type="password" minlength="8" required placeholder="At least 8 characters"></label><button class="pri">Save my account</button><p class="small" id="gs-msg"></p></form></div>
+    <div class="card own"><h3>Export</h3>
       <p class="small mut">Copies all books, with locations, prices and borrowing, as CSV for Excel or Google Sheets.</p>
       <div class="row"><button id="exportbtn">Copy CSV</button><button id="dlbtn">Download CSV</button></div>
       <h3 style="margin-top:20px">Import</h3>
@@ -569,8 +580,46 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
 .cta.ok{background:var(--okb);border-color:transparent}.cta.warn{background:var(--bwb);border-color:transparent}
 .cta .big{min-height:50px;padding:0 22px;font-size:16px}
 .cta .dueb{font-size:22px;font-weight:700;display:block}
-.hact{display:flex;gap:4px;flex-wrap:wrap}.hact button{min-height:34px;padding:0 10px;font-size:13px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;font-weight:700;max-width:90vw}
+.hact{display:flex;gap:4px;flex-wrap:wrap}
+body.guest .own{display:none!important}body.guest .libpill,body.guest .topbar .sbar{visibility:hidden}
+.pvin{display:flex;flex-direction:column}.pvin>.pbody{flex:1 0 auto}.pfoot{margin-top:auto}body:not(.guest) .gonly{display:none!important}
+.guestbox{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.guestbox h4{color:var(--ink);font-size:15px;margin:0 0 4px}
+.ptbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.ptbar input{flex:1 1 260px;width:auto;min-height:40px}
+.fchips{display:flex;gap:4px;background:var(--sf2);padding:3px;border-radius:8px}.fchips button{min-height:34px;padding:0 12px;border:0;background:transparent;font-size:13.5px;border-radius:6px;color:var(--mut)}.fchips button.on{background:var(--sf);color:var(--pri);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ptt td,.ptt th{padding:8px 12px;font-size:14px}.ptt tbody tr{cursor:pointer}.ptt .av{width:32px;height:32px;font-size:13px}.ptt .pn{color:var(--pri);font-weight:500}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);vertical-align:middle}
+.pdin{width:min(760px,100%)}.pdt{color:#fff;font-weight:500;padding:0 8px;font-size:14px}
+.pdh{display:flex;gap:14px;align-items:center;padding:20px 24px 8px}.pdh h2{font-size:24px;margin:0}
+.pdstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:12px 24px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pdstats div{background:var(--sf);padding:10px 12px}.pdstats b{display:block;font-size:20px;font-weight:500}.pdstats b.red{color:var(--acc)}.pdstats small{color:var(--mut);font-size:12px}
+.pdtabs{margin:6px 24px 0}.pdbody{padding:16px 24px 28px}
+.tbar2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+button.sm{min-height:32px;padding:0 10px;font-size:13px}
+table.dense td,table.dense th{padding:7px 10px;font-size:13.5px}td.acts{white-space:nowrap;text-align:right}
+.ib{width:32px;min-height:32px;height:32px;padding:0;border:0;background:transparent;color:var(--mut)}.ib:hover{background:var(--sf2);color:var(--ink)}.ib.dz:hover{color:var(--acc)}.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feesum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.feesum div{background:var(--sf2);border-radius:8px;padding:10px 12px}.feesum small{display:block;color:var(--mut);font-size:12px}.feesum b{font-size:18px;font-weight:500}
+.pdf .full{grid-column:1/-1}.pmsg{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;height:min(460px,60vh)}
+.polbox{background:var(--sf2);border-radius:8px;padding:12px 12px 2px;margin-bottom:12px}
+.mbox{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 140px);min-height:420px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sf)}
+.mlist2{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.mlh{padding:14px;border-bottom:1px solid var(--line)}.mlh h2{font-size:20px;margin:0 0 10px}.mlh input{min-height:38px;font-size:14px}
+#mconv{overflow:auto;flex:1}
+.cv2{display:flex;gap:10px;align-items:center;width:100%;justify-content:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px;min-height:64px;font-weight:400;white-space:normal}
+.cv2:hover{background:var(--sf2)}.cv2.on{background:light-dark(#e3f4f7,#16353b)}.cv2 .av{width:38px;height:38px;font-size:15px}.cv2 .cvt{flex:1;min-width:0}.cv2.un b{font-weight:700}
+.mthread{display:flex;flex-direction:column;min-height:0}.mth{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.mth .av{width:36px;height:36px;font-size:14px}.mback{display:none}
+.mempty{margin:auto;text-align:center;color:var(--mut)}
+.cth{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--sf2);min-height:0}
+.dsep{align-self:center;font-size:12px;color:var(--mut);background:var(--sf);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin:8px 0}
+.chf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end;background:var(--sf)}.chf textarea{min-height:42px;max-height:140px;resize:none;font-size:15px}.chf .pri{width:46px;padding:0;min-height:42px}
+.nbar{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:8px;background:light-dark(#e3f4f7,#16353b);color:var(--ink);text-decoration:none;margin-bottom:14px;font-size:14.5px}.nbar svg{color:var(--pri)}.nbo{margin-left:auto;color:var(--pri);font-weight:500}
+.shhero{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;background:linear-gradient(160deg,#43b7cb,#1f98ae);color:#fff;border-radius:12px;padding:22px 24px;margin:6px 0 18px}
+.shhero h2{color:#fff;margin:2px 0 4px;font-size:clamp(24px,3vw,32px)}.shhero p{margin:0;color:#e6f7fa}.shk{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.shhero button,.shhero .btn{background:rgba(255,255,255,.95);color:#1a7f93;border-color:transparent}
+.pfoot{position:sticky;bottom:0;z-index:3;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 24px;background:var(--sf);border-top:1px solid var(--line);box-shadow:0 -6px 18px -12px rgba(0,0,0,.35)}
+.pfoot .st{display:flex;flex-direction:column;min-width:0}.pfoot .st b{font-weight:500}.pfoot .st .big2{font-size:18px;font-weight:600}
+.pfoot.ok{background:var(--okb)}.pfoot.warn{background:var(--bwb)}
+.polline{font-size:13.5px;margin-top:6px;padding:8px 10px;border-radius:6px;background:var(--sf2)}
+@media(max-width:760px){.mbox{grid-template-columns:1fr;height:calc(100vh - 170px)}.mbox .mthread{display:none}.mbox.open .mlist2{display:none}.mbox.open .mthread{display:flex}.mback{display:inline-flex}.pdstats{grid-template-columns:repeat(2,minmax(0,1fr))}.pdh,.pdbody{padding-left:16px;padding-right:16px}.pdstats,.pdtabs{margin-left:16px;margin-right:16px}.feesum{grid-template-columns:1fr}}.hact button{min-height:34px;padding:0 10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;font-weight:700;max-width:90vw}
 @media(max-width:600px){.dlg{grid-template-columns:1fr;padding:18px}.dlg .cv{max-width:120px}}
 </style>
 <style>
@@ -599,6 +648,7 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
 @media(max-width:700px){.pbody{grid-template-columns:1fr;padding:18px;gap:18px}.pside{grid-template-columns:auto 1fr;justify-items:start;align-items:start}.pside .cv{width:120px!important;grid-row:span 3}}
 </style>
 <div class="pv" id="pv" hidden><div class="pvin" id="pvin" role="dialog" aria-modal="true" aria-label="Book details"></div></div>
+<div class="pv" id="pd" hidden><div class="pvin pdin" id="pdin" role="dialog" aria-modal="true" aria-label="Patron"></div></div>
 <div class="ov" id="camov" hidden><div class="camw"><video id="camv" playsinline muted></video><div class="camline"></div><p>Point the camera at the barcode</p><button id="camx">Close</button></div></div>
 <style>.camw{background:#000;border-radius:14px;overflow:hidden;width:min(560px,100%);position:relative;color:#fff;text-align:center;padding-bottom:14px}.camw video{width:100%;display:block;max-height:70vh;object-fit:cover}.camline{position:absolute;left:10%;right:10%;top:40%;height:3px;background:#e53935;box-shadow:0 0 12px #e53935}.camw p{margin:10px 0}</style>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
@@ -735,13 +785,15 @@ function normIsbn(raw){let d=String(raw||'').toUpperCase().replace(/[^0-9X]/g,''
 
 /* routing */
 function route(){const h=location.hash.slice(1)||'library';
-  let v=h;if(!signed&&h!=='guide')v='signin';if(!['signin','library','collections','lending','add','mine','shared','guide','account'].includes(v))v='library';
+  let v=h;if(!signed&&h!=='guide')v='signin';if(!['signin','library','collections','lending','add','mine','messages','shared','guide','account'].includes(v))v='library';
   $('#app').hidden=!signed;
   if(v==='guide'&&!signed){document.body.appendChild($('#v-guide'));$('#v-guide').classList.add('solo')}else if($('#v-guide').parentElement===document.body){$('.main').insertBefore($('#v-guide'),$('#v-account'));$('#v-guide').classList.remove('solo')}
   $$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
   $$('.side nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#gback').setAttribute('href',signed?'#library':'#signin');$('#gback').hidden=signed;
+  if(guest&&['library','collections','lending','add'].includes(v)){location.hash='shared';return}
   if(v==='add'&&!editing&&curTab==='manual')showForm();
+  if(v==='messages')setTimeout(renderMessages,0);
   scrollTo(0,0)}
 addEventListener('hashchange',route);
 
@@ -755,7 +807,7 @@ const setTab=t=>{$('#t-in').classList.toggle('on',t==='in');$('#t-up').classList
 $('#t-in').onclick=()=>setTab('in');$('#t-up').onclick=()=>setTab('up');
 $('#u-cur').innerHTML=$('#a-cur').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
 const siMsg=(m,bad)=>{$('#si-msg').textContent=m||'';$('#si-msg').style.color=bad?'var(--acc)':''};
-const mapProfile=p=>({name:p.library_name||'My library',displayName:p.display_name||'',currency:p.currency||'KWD',code:p.share_code||'',blocked:Array.isArray(p.blocked)?p.blocked:[]});
+const mapProfile=p=>({latePolicy:p.late_policy||{type:'none'},name:p.library_name||'My library',displayName:p.display_name||'',currency:p.currency||'KWD',code:p.share_code||'',blocked:Array.isArray(p.blocked)?p.blocked:[]});
 async function loadProfile(){let {data,error}=await sb.from('profiles').select('*').eq('id',me).maybeSingle();
   if(!data&&!error){const m=(await sb.auth.getUser()).data.user?.user_metadata||{};await sb.from('profiles').insert({id:me,display_name:m.display_name||meName,library_name:m.library_name||'My library',currency:m.currency||'KWD',share_code:code6()});({data}=await sb.from('profiles').select('*').eq('id',me).maybeSingle())}
   if(data)lib=mapProfile(data);return !!data}
@@ -766,6 +818,7 @@ else{
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const pw=await ask('Choose a new password','At least 8 characters.','','Save password');if(pw){const {error}=await sb.auth.updateUser({password:pw});toast(error?error.message:'Password changed')}},300)}
     const u=session?.user;
+    if(u)applyGuest(u);
     if(u&&u.id!==me){me=u.id;meName=u.user_metadata?.display_name||u.email||'';setTimeout(async()=>{if(await loadProfile())start();else siMsg('Could not load your account. Check that the SQL setup was run.',true)},0)}
     if(!u&&signed){signed=false;me=null;lib=null;teardown();location.hash='signin';route()}
   });
@@ -805,7 +858,7 @@ function fromRow(r,p){const o={id:r.id,added:Date.parse(r.added_at)||0};for(cons
 function toRow(d){const r={};for(const[k,c]of Object.entries(BCOLS)){let v=d[k];if(NULLF.has(k))v=v||null;else if(k==='copies')v=Math.max(1,parseInt(v)||1);else if(k==='rating')v=+v||0;else v=String(v??'');r[c]=v}if(!ST[r.status])r.status='owned';r.title=r.title||'Untitled';r.on_loan=!!String(d.borrowedBy||'').trim();r.on_hold=!!String(d.reservedFor||'').trim();return r}
 let priv={},rawBooks=[],visitors=[],reqs=[],loans=[],myReqs=new Map(),chan=null,shChan=null,rT=null;
 const privCol=()=>({doc:()=>({delete:async()=>{}})});
-const patCol=()=>({doc:id=>({set:async d=>{const {error}=await sb.from('patrons').upsert({id,owner:me,name:d.name,email:d.email,phone:d.phone,pid:d.pid,...(d.user_id!==undefined?{user_id:d.user_id||null}:{})});if(error)throw error;scheduleRefresh()},delete:async()=>{await sb.from('patrons').delete().eq('id',id);scheduleRefresh()}})});
+const patCol=()=>({doc:id=>({set:async d=>{const {error}=await sb.from('patrons').upsert({id,owner:me,name:d.name,email:d.email,phone:d.phone,pid:d.pid,address:d.address||'',nationality:d.nationality||'',...(d.user_id!==undefined?{user_id:d.user_id||null}:{})});if(error)throw error;scheduleRefresh()},delete:async()=>{await sb.from('patrons').delete().eq('id',id);scheduleRefresh()}})});
 const scheduleRefresh=()=>{clearTimeout(rT);rT=setTimeout(refresh,250)};
 async function refresh(){if(!me)return;
   const [b,p,f,pt,rq,mem,jn,ln]=await Promise.all([sb.from('books').select('*').eq('owner',me),sb.from('book_private').select('*').eq('owner',me),sb.from('folders').select('*').eq('owner',me),sb.from('patrons').select('*').eq('owner',me),sb.from('borrow_requests').select('*').eq('owner',me).eq('status','pending'),sb.from('library_members').select('member,joined_at').eq('owner',me),sb.from('library_members').select('owner,joined_at').eq('member',me),sb.from('loans').select('*').eq('owner',me)]);
@@ -814,39 +867,39 @@ async function refresh(){if(!me)return;
   books=(b.data||[]).map(r=>fromRow(r,pm[r.id]||{}));
   loans=(ln.data||[]).sort((a,b)=>String(b.out_on).localeCompare(String(a.out_on))||String(b.created_at).localeCompare(String(a.created_at)));
   folders=(f.data||[]).map(x=>({id:x.id,name:x.name,created:Date.parse(x.created_at)})).sort((a,b)=>String(a.name).localeCompare(b.name));
-  patrons=(pt.data||[]).map(x=>({id:x.id,name:x.name,email:x.email||'',phone:x.phone||'',pid:x.pid||'',user_id:x.user_id||'',created:Date.parse(x.created_at)})).sort((a,b)=>String(a.name).localeCompare(b.name));
+  patrons=(pt.data||[]).map(x=>({id:x.id,name:x.name,email:x.email||'',phone:x.phone||'',pid:x.pid||'',user_id:x.user_id||'',address:x.address||'',nationality:x.nationality||'',created:Date.parse(x.created_at)})).sort((a,b)=>String(a.name).localeCompare(b.name));
   const ids=[...new Set([...(mem.data||[]).map(x=>x.member),...(jn.data||[]).map(x=>x.owner),...(rq.data||[]).map(x=>x.requester)])];
   const pr=ids.length?(await sb.from('profiles').select('id,display_name,library_name,share_code').in('id',ids)).data||[]:[];const P=Object.fromEntries(pr.map(x=>[x.id,x]));
   visitors=(mem.data||[]).map(x=>({id:x.member,name:P[x.member]?.display_name||'Someone',lib:P[x.member]?.library_name||''}));
   joined=(jn.data||[]).map(x=>({id:x.owner,owner:x.owner,name:P[x.owner]?.library_name||'Library',code:''}));
   reqs=(rq.data||[]).map(x=>({...x,name:x.req_name||P[x.requester]?.display_name||'Someone'})).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
   renderAll();renderJoined();loadPersonal()}
-function teardown(){if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
-async function saveBook(d,id){id=id||newId();const row=toRow(d);row.id=id;row.owner=me;if(d.added)row.added_at=new Date(d.added).toISOString();
+function teardown(){if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;selConv=null;pdId=null;$('#pd').hidden=true;applyGuest(null);shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
+async function saveBook(d,id){id=id||newId();const fee=d._fee;d={...d};delete d._fee;const row=toRow(d);row.id=id;row.owner=me;if(d.added)row.added_at=new Date(d.added).toISOString();
   const {error}=await sb.from('books').upsert(row);if(error){toast('Could not save: '+error.message);throw error}
   const pv={book_id:id,owner:me,price:d.price===''||d.price==null||isNaN(+d.price)?null:+d.price,bought_on:d.boughtOn||null,bought_at:d.boughtAt||'',notes:d.notes||'',
     borrowed_by:d.borrowedBy||'',patron_id:d.patronId||null,borrowed_on:d.borrowedOn||null,due_on:d.dueOn||null,reserved_for:d.reservedFor||'',reserved_on:d.reservedOn||null};
   const pe=(await sb.from('book_private').upsert(pv)).error;if(pe)toast('Saved, but private details failed: '+pe.message);
   const old=books.find(x=>x.id===id),was=String(old?.borrowedBy||''),now=String(d.borrowedBy||'');
-  if(was&&was!==now)await sb.from('loans').update({returned_on:today()}).eq('owner',me).eq('book_id',id).is('returned_on',null);
+  if(was&&was!==now){const ol=(await sb.from('loans').select('*').eq('owner',me).eq('book_id',id).is('returned_on',null)).data||[];await sb.from('loans').update({returned_on:today()}).eq('owner',me).eq('book_id',id).is('returned_on',null);for(const l of ol){l.returned_on=today();await syncFee(l)}}
   if(was&&was!==now)await sb.from('borrow_requests').update({status:'returned',returned_on:today()}).eq('owner',me).eq('book_id',id).eq('status','out');
   if(now&&was===now&&(old?.dueOn||'')!==(d.dueOn||''))await sb.from('borrow_requests').update({due_on:d.dueOn||null}).eq('owner',me).eq('book_id',id).eq('status','out');
   if(now&&was!==now&&d.patronId)await sb.from('borrow_requests').update({status:'out',out_on:d.borrowedOn||today(),due_on:d.dueOn||null}).eq('owner',me).eq('book_id',id).eq('status','approved').eq('patron_id',d.patronId);
-  if(now&&was!==now)await sb.from('loans').insert({owner:me,book_id:id,book_title:d.title||'',patron_id:d.patronId||null,patron_name:now,out_on:d.borrowedOn||today(),due_on:d.dueOn||null});
+  if(now&&was!==now)await sb.from('loans').insert({owner:me,book_id:id,book_title:d.title||'',patron_id:d.patronId||null,patron_name:now,out_on:d.borrowedOn||today(),due_on:d.dueOn||null,...(fee?{fee_type:fee.type||'none',fee_amount:fee.amount??null,policy_note:fee.note||'',request_id:fee.request_id||null}:{})});
   const nb=norm({...d,id,added:d.added||Date.now()});const i=books.findIndex(x=>x.id===id);if(i>=0)books[i]=nb;else books.push(nb);renderAll();scheduleRefresh();return id}
 async function delBook(id){await sb.from('books').delete().eq('id',id);books=books.filter(b=>b.id!==id);renderAll();scheduleRefresh()}
 async function renFolder(id,n){await sb.from('folders').update({name:n}).eq('id',id);scheduleRefresh()}
 async function delFolder(id){await sb.from('folders').delete().eq('id',id);books.forEach(b=>{if(b.folder===id)b.folder=''});scheduleRefresh()}
 
-function start(){if(signed||!lib)return;signed=true;if(!location.hash||location.hash==='#signin')location.hash='library';route();renderMeta();refresh();
+function start(){if(signed||!lib)return;signed=true;if(!location.hash||location.hash==='#signin'||(guest&&['#library','#collections','#add','#lending',''].includes(location.hash)))location.hash=guest?'shared':'library';setTimeout(enterPending,300);route();renderMeta();refresh();
   chan=sb.channel('mine-'+me);
   [['dl_messages','owner'],['dl_messages','member'],['borrow_requests','requester'],['books','owner'],['book_private','owner'],['loans','owner'],['folders','owner'],['patrons','owner'],['borrow_requests','owner'],['library_members','owner'],['library_members','member'],['profiles','id']].forEach(([t,c])=>chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:`${c}=eq.${me}`},()=>{if(t==='profiles')loadProfile().then(renderMeta);else if(t==='dl_messages'||c==='requester')schedulePersonal();else scheduleRefresh()}));
-  chan.subscribe()}
+  chan.subscribe();loadPersonal()}
 
 function renderMeta(){try{$('#a-gkey').value=localStorage.getItem('dl_gkey')||''}catch{}$('#lib-title').textContent=lib.name||'My library';const an=lib.displayName||meName||'?';$('#avatar').textContent=an.trim().charAt(0).toUpperCase();$('#avatar').style.background=`hsl(${hue(an)} 45% 42%)`;$('#mycode').textContent=lib.code||'······';$('#a-name').value=lib.displayName||meName;$('#a-lib').value=lib.name||'';$('#a-cur').value=lib.currency||'KWD';$('#curlbl').textContent='('+(lib.currency||'KWD')+')';
   $('#acc-who').textContent='Signed in as '+(lib.displayName||meName||'you');
-  $('#me-box').innerHTML=`<b>${esc(lib.displayName||meName||'My account')}</b><div class="mut">${esc(lib.name||'')}</div><div class="mut">Share code <b style="color:var(--pri);letter-spacing:.08em">${esc(lib.code||'')}</b></div>`;renderAll()}
-function renderAll(){renderLib();renderCols();fillFormLists();renderVisitors();renderLending();renderPanel()}
+  $('#me-box').innerHTML=guest?`<b>${esc(lib.displayName||'Guest')}</b><div class="mut">Visiting as a guest</div>`:`<b>${esc(lib.displayName||meName||'My account')}</b><div class="mut">${esc(lib.name||'')}</div><div class="mut">Share code <b style="color:var(--pri);letter-spacing:.08em">${esc(lib.code||'')}</b></div>`;renderAll()}
+function renderAll(){renderLib();renderCols();fillFormLists();renderVisitors();renderLending();renderPanel();renderPolicySettings()}
 
 /* covers + pills */
 function cover(b,w){const h=hue((b.title||'')+(b.authors||''));const bg=`linear-gradient(160deg,hsl(${h} 50% 38%),hsl(${(h+25)%360} 55% 22%))`;
@@ -973,29 +1026,32 @@ function renderPanel(){if(!pvB||$('#pv').hidden)return;if(document.activeElement
     <h2 class="ptitle">${esc(b.title||'Untitled')}</h2>${b.subtitle?`<div class="mut" style="font-size:17px">${esc(b.subtitle)}</div>`:''}<div class="pauth">${esc(b.authors)}</div>
     <div class="pmeta"><span>${esc([b.year,b.pages&&b.pages+' pages',b.publisher,b.language,b.edition].filter(Boolean).join(' · '))}</span><span>${esc([b.isbn&&'ISBN '+b.isbn,b.genre].filter(Boolean).join(' · '))}</span></div>
     <div class="cnts"><span>Copies <b>${esc(b.copies||1)}</b></span><span>Out <b>${b.borrowedBy?1:0}</b></span><span>Holds <b>${b.reservedFor?1:0}</b></span></div>
-    ${tags?`<div class="row" style="gap:6px">${tags}</div>`:''}${factsHTML(b,pvRo)}${pvRo?reqCard(b,myReq):''}
+    ${tags?`<div class="row" style="gap:6px">${tags}</div>`:''}${factsHTML(b,pvRo)}
     <div class="ptabs"><button data-pt="desc" class="${ptab==='desc'?'on':''}">Description</button>${pvRo?'':`<button data-pt="notes" class="${ptab==='notes'?'on':''}">Notes</button><button data-pt="review" class="${ptab==='review'?'on':''}">Review</button>`}</div>
-    <div class="ppane">${pane}</div></div></div>`}
+    <div class="ppane">${pane}</div></div></div>${pvRo?reqBar(b,myReq):''}`}
 const curB=()=>books.find(x=>x.id===pvB);
-function reqCard(b,r){const msg='<button id="p-msg">Message the owner</button>';
+function reqBar(b,r){const msg='<button id="p-msg">Message owner</button>';
   if(r?.status==='out'){const od=r.due_on&&r.due_on<today();const c=mine.filter(x=>x.kind==='change'&&x.parent_id===r.id&&x.status==='pending')[0];
-    return `<div class="cta ${od?'warn':'ok'}"><div><b>You are borrowing this book</b><span class="dueb">${od?'Overdue · was due ':'Due back '}${esc(r.due_on?fmtD(r.due_on):'—')}</span>${c?'<span class="small">Change request waiting for the owner</span>':''}</div><div class="row">${c?'':'<button class="pri" id="p-chg">Request a change</button>'}${msg}</div></div>`}
-  if(r?.status==='pending')return `<div class="cta"><div><b>Request sent</b><div class="small mut">Waiting for the owner to accept or reject it.</div></div><div class="row"><button id="p-req">Cancel request</button>${msg}</div></div>`;
-  if(r?.status==='approved')return `<div class="cta ok"><div><b>Accepted · on hold for you</b><div class="small">${r.owner_reply?'“'+esc(r.owner_reply)+'”':'The owner will contact you to collect it.'}</div></div><div class="row">${msg}</div></div>`;
-  return `<div class="cta ${r?.status==='declined'?'warn':''}"><div><b>${r?.status==='declined'?'Your last request was not accepted':'Would you like to borrow this book?'}</b><div class="small mut">${r?.status==='declined'?'You can ask again.':'Fill in a short form. The owner will accept or reject your request.'}</div></div><div class="row"><button class="pri big" id="p-req">Request to borrow</button>${msg}</div></div>`}
+    return `<div class="pfoot ${od?'warn':'ok'}"><div class="st"><b>You are borrowing this book</b><span class="big2">${od?'Overdue · was due ':'Due back '}${esc(r.due_on?fmtD(r.due_on):'—')}</span>${r.fee_type&&r.fee_type!=='none'?`<span class="small">Late policy: ${esc(polText(r.fee_type,r.fee_amount))}</span>`:''}${c?'<span class="small">Change request waiting for the owner</span>':''}</div><div class="row">${c?'':'<button class="pri" id="p-chg">Request a change</button>'}${msg}</div></div>`}
+  if(r?.status==='pending')return `<div class="pfoot"><div class="st"><b>Request sent</b><span class="small mut">Waiting for the owner to accept or reject it.</span></div><div class="row"><button id="p-req">Cancel request</button>${msg}</div></div>`;
+  if(r?.status==='approved')return `<div class="pfoot ok"><div class="st"><b>Accepted · on hold for you</b><span class="small">${r.owner_reply?'“'+esc(r.owner_reply)+'”':'The owner will contact you to collect it.'}</span></div><div class="row">${msg}</div></div>`;
+  const again=r&&['returned','declined'].includes(r.status);
+  return `<div class="pfoot"><div class="st"><b>${b.borrowedBy?'Borrowed right now':b.reservedFor?'On hold for someone':'Available'}</b><span class="small mut">${r?.status==='declined'?'Your last request was not accepted. You can ask again.':r?.status==='returned'?'You borrowed this before. You can borrow it again.':b.borrowedBy||b.reservedFor?'You can still ask; the owner decides.':'Fill in the borrowing form and the owner will reply.'}</span></div><div class="row"><button class="pri" id="p-req">${again?'Borrow again':'Request to borrow'}</button>${msg}</div></div>`}
 function openReqForm(bk){if(!bk)return;const d=$('#dlg');d.className='dlg sm';let saved={};try{saved=JSON.parse(localStorage.getItem('dl_reqme')||'{}')}catch{}
-  d.innerHTML=`<form id="rqf"><h3>Request to borrow</h3><p class="mut small" style="margin-top:0">${esc(bk.title)}${bk.authors?' · '+esc(bk.authors):''}</p>
+  d.innerHTML=`<form id="rqf"><h3>Borrowing form</h3><p class="mut small" style="margin-top:0">${esc(bk.title)}${bk.authors?' · '+esc(bk.authors):''}</p>
   <label class="fl">Your name *<input id="rq-n" required value="${esc(saved.n||lib?.displayName||'')}"></label>
   <label class="fl">Phone number *<input id="rq-p" type="tel" required value="${esc(saved.p||'')}"></label>
   <label class="fl">Email<input id="rq-e" type="email" value="${esc(saved.e||'')}"></label>
+  <label class="fl">Home address *<input id="rq-a" required placeholder="Area, block, street, house" value="${esc(saved.a||'')}"></label>
+  <label class="fl">Nationality *<input id="rq-nat" list="natlist" required value="${esc(saved.nat||'')}"></label>
   <label class="fl">When would you like it?<input id="rq-d" type="date" min="${today()}"></label>
   <label class="fl">Message to the owner<textarea id="rq-m" rows="3" placeholder="Optional"></textarea></label>
   <p class="small mut">Only the library owner sees these details.</p>
   <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="rq-x">Cancel</button><button class="pri">Send request</button></div></form>`;
   $('#ov').hidden=false;$('#rq-n').focus();$('#rq-x').onclick=closeDlg;
-  $('#rqf').onsubmit=async e=>{e.preventDefault();const f={n:$('#rq-n').value.trim(),p:$('#rq-p').value.trim(),e:$('#rq-e').value.trim()};if(!f.n||!f.p)return;
+  $('#rqf').onsubmit=async e=>{e.preventDefault();const f={n:$('#rq-n').value.trim(),p:$('#rq-p').value.trim(),e:$('#rq-e').value.trim(),a:$('#rq-a').value.trim(),nat:$('#rq-nat').value.trim()};if(!f.n||!f.p||!f.a||!f.nat)return;if(guest&&lib?.displayName!==f.n)updProfile({display_name:f.n}).catch(()=>{});
     try{localStorage.setItem('dl_reqme',JSON.stringify(f))}catch{}
-    const {error}=await sb.from('borrow_requests').insert({owner:shOwner,book_id:bk.id,requester:me,req_name:f.n,req_phone:f.p,req_email:f.e,wanted_on:$('#rq-d').value||null,note:$('#rq-m').value.trim()});
+    const {error}=await sb.from('borrow_requests').insert({owner:shOwner,book_id:bk.id,requester:me,req_name:f.n,req_phone:f.p,req_email:f.e,req_address:f.a,req_nationality:f.nat,book_title:bk.title||'',wanted_on:$('#rq-d').value||null,note:$('#rq-m').value.trim()});
     if(error){toast('Could not send the request');return}closeDlg();await loadShared();toast('Request sent to the owner')}}
 $('#pv').addEventListener('click',async e=>{if(e.target.id==='pv'||e.target.closest('#p-x')){closePanel();return}
   const t=e.target.closest('button');if(!t)return;
@@ -1018,8 +1074,8 @@ $('#pv').addEventListener('click',async e=>{if(e.target.id==='pv'||e.target.clos
 $('#pv').addEventListener('change',async e=>{const b=curB();if(!b)return;
   if(e.target.id==='p-move'){await saveBook({...b,folder:e.target.value},b.id);toast(e.target.value?'Moved to '+fname(e.target.value):'Removed from collection')}
   if(e.target.id==='p-status')await saveBook({...b,status:e.target.value},b.id)});
-const closeDlg=()=>{$('#ov').hidden=true;chatWith=null};
-$('#ov').onclick=e=>{if(e.target.id==='ov')closeDlg()};addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#ov').hidden)closeDlg();else closePanel()}});
+const closeDlg=()=>{$('#ov').hidden=true};
+$('#ov').onclick=e=>{if(e.target.id==='ov')closeDlg()};addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#ov').hidden)closeDlg();else if(!$('#pd').hidden)closePatron();else closePanel()}});
 
 /* lending */
 let cart=[],lpat=null,ltab='lend';
@@ -1050,29 +1106,11 @@ function renderLending(){if(!signed)return;
     <dl class="rqd"><dt>Due now</dt><dd>${esc(x.b.dueOn?fmtD(x.b.dueOn):'—')}${x.b.borrowedBy?'':' <span class="pill">book is not out</span>'}</dd>${r.wanted_on?`<dt>Wants until</dt><dd><b>${esc(fmtD(r.wanted_on))}</b></dd>`:''}${r.note?`<dt>Message</dt><dd>${esc(r.note)}</dd>`:''}</dl>
     <div class="row"><button class="pri" data-rqc="${esc(x.key)}">Accept change</button><button class="ghost danger" data-rqd="${esc(x.key)}">Reject</button><button class="ghost" data-chat-o="${esc(me)}" data-chat-m="${esc(r.requester)}">Message</button></div></div>`}
     return `<div class="card rqc"><div class="rqh">${cover(x.b,54)}<div style="flex:1"><div class="small mut">Patron asking to borrow · ${esc(fmtD(String(r.created_at||'').slice(0,10)))}</div><h3 style="margin:2px 0">${who}</h3><div class="small">wants <b>${esc(x.b.title)}</b>${x.b.borrowedBy?` <span class="pill bw">now out with ${esc(x.b.borrowedBy)}</span>`:''}${x.b.reservedFor?` <span class="pill rs">on hold for ${esc(x.b.reservedFor)}</span>`:''}</div></div></div>
-    <dl class="rqd"><dt>Phone</dt><dd>${esc(r.req_phone||'—')}</dd><dt>Email</dt><dd>${esc(r.req_email||'—')}</dd><dt>Wanted</dt><dd>${esc(r.wanted_on?fmtD(r.wanted_on):'Any time')}</dd>${r.note?`<dt>Message</dt><dd>${esc(r.note)}</dd>`:''}<dt>Patron</dt><dd>${m?`Existing patron <b>${esc(m.pid)}</b> · ${esc(m.name)} · ${loansOf(m).length} past loans`:'New patron (will be added when you accept)'}</dd></dl>
+    <dl class="rqd"><dt>Phone</dt><dd>${esc(r.req_phone||'—')}</dd><dt>Email</dt><dd>${esc(r.req_email||'—')}</dd><dt>Address</dt><dd>${esc(r.req_address||'—')}</dd><dt>Nationality</dt><dd>${esc(r.req_nationality||'—')}</dd><dt>Wanted</dt><dd>${esc(r.wanted_on?fmtD(r.wanted_on):'Any time')}</dd>${r.note?`<dt>Message</dt><dd>${esc(r.note)}</dd>`:''}<dt>Patron</dt><dd>${m?`Existing patron <b>${esc(m.pid)}</b> · ${esc(m.name)} · ${loansOf(m).length} past loans`:'New patron (will be added when you accept)'}</dd></dl>
     <div class="row"><button class="pri" data-rqo="${esc(x.key)}" ${x.b.borrowedBy?'disabled title="This book is out"':''}>Accept &amp; check out</button><button data-rqh="${esc(x.key)}">Accept as hold</button><button class="ghost danger" data-rqd="${esc(x.key)}">Reject</button><button class="ghost" data-chat-o="${esc(me)}" data-chat-m="${esc(r.requester)}">Message</button></div></div>`}).join('')}</div>`:'<div class="empty mut" style="margin-top:16px">No requests right now. When someone with your share code asks to borrow a book or to change a due date, it appears here.</div>';
   $('#lh-tbl').innerHTML=hl.length?tbl(['Book','Reserved for','Since','Status',''],hl.map(b=>`<tr><td data-l="Book"><span class="tcell">${cover(b,34)}<b>${esc(b.title)}</b></span></td><td data-l="Reserved for">${esc(b.reservedFor)}</td><td data-l="Since">${esc(fmtD(b.reservedOn))}</td><td data-l="Status">${b.borrowedBy?`<span class="pill bw">Out with ${esc(b.borrowedBy)}</span>`:'<span class="pill ok">Ready</span>'}</td><td><span class="row" style="gap:6px">${b.borrowedBy?'':`<button class="pri" data-hco="${esc(b.id)}">Check out</button>`}<button data-hcx="${esc(b.id)}">Cancel</button></span></td></tr>`)):`<div class="empty mut" style="margin-top:${rq.length?14:16}px">No holds right now.</div>`;
-  const pq=$('#pt-q').value.trim().toLowerCase(),pqd=digits(pq);
-  const pl=patrons.filter(p=>!pq||[p.name,p.email,p.pid].join(' ').toLowerCase().includes(pq)||(pqd.length>=2&&(digits(p.phone).includes(pqd)||digits(p.pid).includes(pqd))));
-  $('#pt-tbl').innerHTML=pl.length?tbl(['Patron','Number','Contact','Borrowing now','Total loans',''],pl.map(p=>{const L=loansOf(p),out=L.filter(l=>!l.returned_on).length;return `<tr class="${ptSel===p.id?'sel':''}"><td data-l="Patron"><button class="ghost tcell pnm" data-ph="${esc(p.id)}">${avHTML(p.name)}<b>${esc(p.name)}</b>${p.user_id&&unreadIn(m=>m.owner===me&&m.member===p.user_id).length?' <span class="pill rs">new message</span>':''}</button></td><td data-l="Number"><b>${esc(p.pid)}</b></td><td data-l="Contact">${esc([p.phone,p.email].filter(Boolean).join(' · '))}</td><td data-l="Borrowing now">${out}</td><td data-l="Total loans">${L.length}</td><td><span class="row" style="gap:6px"><button class="pri" data-ph="${esc(p.id)}">History</button><button data-pe="${esc(p.id)}">Edit</button><button class="ghost danger" data-pd="${esc(p.id)}">Delete</button></span></td></tr>`})):`<div class="empty mut">${patrons.length?'No patron matches “'+esc(pq)+'”.':'No patrons yet. Add the people you lend books to.'}</div>`;
-  renderPtDetail()}
-let ptSel=null;
+  renderPatrons();polLend()}
 const loansOf=p=>loans.filter(l=>l.patron_id===p.id||(!l.patron_id&&String(l.patron_name).trim().toLowerCase()===String(p.name).trim().toLowerCase()));
-function renderPtDetail(){const p=patrons.find(x=>x.id===ptSel);if(!p){$('#pt-detail').innerHTML='';return}
-  const L=loansOf(p),out=L.filter(l=>!l.returned_on),late=L.filter(l=>l.returned_on&&l.due_on&&l.returned_on>l.due_on).length,od=out.filter(l=>l.due_on&&l.due_on<today()).length,hold=books.filter(b=>b.reservedFor&&b.reservedFor===p.name),titles=new Set(L.map(l=>l.book_id||l.book_title)).size;
-  const st=l=>l.returned_on?(l.due_on&&l.returned_on>l.due_on?`<span class="pill bw">Returned late · ${esc(fmtD(l.returned_on))}</span>`:`<span class="pill ok">Returned · ${esc(fmtD(l.returned_on))}</span>`):(l.due_on&&l.due_on<today()?'<span class="pill bw">Overdue</span>':'<span class="pill rs">Still out</span>');
-  const un=p.user_id?unreadIn(m=>m.owner===me&&m.member===p.user_id).length:0;
-  const cands=[...visitors.map(v=>[v.id,v.name+(v.lib?' · '+v.lib:'')]),...reqs.map(r=>[r.requester,(r.req_name||'Someone')+' · requester'])].filter((c,i,a)=>a.findIndex(z=>z[0]===c[0])===i&&!patrons.some(q=>q.user_id===c[0]));
-  const acct=p.user_id?`<div class="row"><button class="pri" data-chat-o="${esc(me)}" data-chat-m="${esc(p.user_id)}">Message ${esc(p.name)}${un?` (${un} new)`:''}</button><button class="ghost small" id="pl-unlink">Unlink account</button></div>`
-    :`<div class="small mut" style="margin-bottom:6px">To message ${esc(p.name)}, link them to their DiyLibrary account (people who joined with your code or sent a request).</div>${cands.length?`<div class="row"><select id="pl-acc" style="width:auto;flex:1 1 220px"><option value="">Choose an account…</option>${cands.map(c=>`<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select><button id="pl-link">Link</button></div>`:'<div class="small mut">Nobody to link yet: ask them to open your library with your share code.</div>'}`;
-  $('#pt-detail').innerHTML=`<div class="card ptd" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="row">${avHTML(p.name)}<div><h3 style="margin:0">${esc(p.name)}</h3><div class="small mut">Patron number <b>${esc(p.pid)}</b>${p.phone?' · '+esc(p.phone):''}${p.email?' · '+esc(p.email):''}</div></div></div><button class="ghost" id="ptd-x" aria-label="Close">✕</button></div>
-  <div style="margin:14px 0">${acct}</div>
-  <div class="stats" style="margin:14px 0"><div><b>${L.length}</b><span class="small mut">books borrowed${titles!==L.length?` (${titles} different)`:''}</span></div><div><b>${out.length}</b><span class="small mut">borrowing now</span></div><div><b>${od}</b><span class="small mut">overdue now</span></div><div><b>${late}</b><span class="small mut">returned late</span></div>${hold.length?`<div><b>${hold.length}</b><span class="small mut">on hold</span></div>`:''}</div>
-  <div class="row" style="justify-content:space-between"><h4 style="margin:0">Borrowing history</h4><button id="pl-add">+ Add a past loan</button></div>
-  ${L.length?tbl(['Book','Borrowed','Due','Status',''],L.map(l=>`<tr><td data-l="Book"><b>${esc(l.book_title||'Deleted book')}</b></td><td data-l="Borrowed">${esc(fmtD(l.out_on))}</td><td data-l="Due">${esc(l.due_on?fmtD(l.due_on):'—')}</td><td data-l="Status">${st(l)}</td><td><span class="hact">${l.returned_on?'':`<button class="pri" data-lr="${esc(l.id)}">Mark returned</button>`}<button data-le="${esc(l.id)}">Edit</button><button class="ghost danger" data-ld="${esc(l.id)}">Delete</button></span></td></tr>`)):'<p class="mut">No borrowing history yet.</p>'}</div>`}
-$('#pt-q').oninput=renderLending;
-$('#pt-detail').onclick=e=>{if(e.target.closest('#ptd-x')){ptSel=null;renderLending()}};
 $('#ltabs').onclick=e=>{const t=e.target.closest('[data-lt]');if(t){ltab=t.dataset.lt;renderLending()}};
 $('#lo-q').oninput=renderLending;
 function pickList(el,html){el.innerHTML=html;el.hidden=!html}
@@ -1094,24 +1132,15 @@ const lmsg=(m,bad)=>{$('#l-msg').textContent=m;$('#l-msg').style.color=bad?'var(
 $('#l-go').onclick=async()=>{if(!cart.length)return lmsg('Add at least one book.',1);if(!lpat)return lmsg('Choose a patron.',1);
   const from=$('#l-from').value||today(),due=$('#l-due').value;let n=0,skip=0;
   for(const id of cart){const b=books.find(x=>x.id===id);if(!b)continue;if(b.borrowedBy){skip++;continue}
-    const d={...b,borrowedBy:lpat.name,patronId:lpat.id,borrowedOn:from,dueOn:due};if(b.reservedFor===lpat.name){d.reservedFor='';d.reservedOn=''}await saveBook(d,id);n++}
+    const lp=$('#l-pol .polbox')?readPolicy(Object.fromEntries([...$$('#l-pol [name]')].map(i=>[i.name,i.value.trim()]))):null;
+    const d={...b,borrowedBy:lpat.name,patronId:lpat.id,borrowedOn:from,dueOn:due,_fee:lp};if(b.reservedFor===lpat.name){d.reservedFor='';d.reservedOn=''}await saveBook(d,id);n++}
   cart=cart.filter(id=>books.find(x=>x.id===id)?.borrowedBy&&books.find(x=>x.id===id).patronId!==lpat.id);
   lmsg(`Checked out ${n} book${n===1?'':'s'} to ${lpat.name}${due?', due '+fmtD(due):''}.${skip?` ${skip} already out, skipped.`:''}`,!n);if(n){cart=[];$('#l-due').value='';renderLending()}};
 $('#l-hold').onclick=async()=>{if(!cart.length)return lmsg('Add at least one book.',1);if(!lpat)return lmsg('Choose a patron.',1);
   for(const id of cart){const b=books.find(x=>x.id===id);if(b)await saveBook({...b,reservedFor:lpat.name,reservedOn:today()},id)}
   lmsg(`Hold placed for ${lpat.name}.`);cart=[];renderLending()};
 async function savePatron(p,id){id=id||newId();let pid=p.pid;if(!pid){let n=patrons.length+1;while(patrons.some(x=>x.pid==='P'+String(n).padStart(4,'0')))n++;pid='P'+String(n).padStart(4,'0')}
-  const d={name:p.name,email:p.email||'',phone:p.phone||'',pid,created:p.created||Date.now(),...(p.user_id!==undefined?{user_id:p.user_id}:{})};await patCol().doc(id).set(d);return{id,user_id:'',...d}}
-let pedit=null;
-$('#pf').onsubmit=async e=>{e.preventDefault();const n=$('#pf-n').value.trim();if(!n)return;const old=patrons.find(p=>p.id===pedit);
-  await savePatron({name:n,email:$('#pf-e').value.trim(),phone:$('#pf-p').value.trim(),pid:$('#pf-id').value.trim(),created:old?.created},pedit||undefined);
-  if(old&&old.name!==n)for(const b of books.filter(b=>b.patronId===old.id))await saveBook({...b,borrowedBy:n},b.id);
-  toast(pedit?'Patron updated':'Patron added');resetPf()};
-function resetPf(){pedit=null;$('#pf').reset();$('#pf-t').textContent='Add a patron';$('#pf-x').hidden=true}
-$('#pf-x').onclick=resetPf;
-$('#pt-tbl').onclick=async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ph){ptSel=t.classList.contains('pnm')?t.dataset.ph:(ptSel===t.dataset.ph?null:t.dataset.ph);renderLending();if(ptSel)$('#pt-detail').scrollIntoView({behavior:'smooth',block:'start'});return}const p=patrons.find(x=>x.id===(t.dataset.pe||t.dataset.pd));if(!p)return;
-  if(t.dataset.pe){pedit=p.id;$('#pf-n').value=p.name;$('#pf-e').value=p.email||'';$('#pf-p').value=p.phone||'';$('#pf-id').value=p.pid||'';$('#pf-t').textContent='Edit patron';$('#pf-x').hidden=false;$('#pf').scrollIntoView({behavior:'smooth'})}
-  else{const ok=await ask(`Delete ${p.name}?`,'Their contact details are removed. Books they have stay marked as borrowed by them.',null,'Delete',true);if(ok){await patCol().doc(p.id).delete();if(lpat?.id===p.id)lpat=null;toast('Patron deleted')}}};
+  const d={name:p.name,email:p.email||'',phone:p.phone||'',address:p.address||'',nationality:p.nationality||'',pid,created:p.created||Date.now(),...(p.user_id!==undefined?{user_id:p.user_id}:{})};await patCol().doc(id).set(d);return{id,user_id:'',...d}}
 $('#lo-tbl').onclick=async e=>{const t=e.target.closest('[data-ci]');if(!t)return;const b=books.find(x=>x.id===t.dataset.ci);if(b){await saveBook({...b,borrowedBy:'',borrowedOn:'',dueOn:'',patronId:'',lentTo:''},b.id);toast(`“${b.title}” checked in`)}};
 async function markHandled(k,st,pid,extra){await sb.from('borrow_requests').update({status:st,decided_at:new Date().toISOString(),...(pid?{patron_id:pid}:{}),...(extra||{})}).eq('id',k);reqs=reqs.filter(r=>r.id!==k);renderLending();scheduleRefresh()}
 $('[data-lp=reqs]').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const k=t.dataset.rqo||t.dataset.rqh||t.dataset.rqd||t.dataset.rqc;if(!k)return;const x=pendingReqs().find(y=>y.key===k);if(!x)return;const r=x.r;
@@ -1120,10 +1149,12 @@ $('[data-lp=reqs]').addEventListener('click',async e=>{const t=e.target.closest(
     await sb.from('borrow_requests').update({due_on:v.due}).eq('id',r.parent_id).eq('owner',me);await markHandled(k,'approved',null,{due_on:v.due,owner_reply:v.note||''});await sendNote(r.requester,v.note);toast('Change accepted · new due date '+fmtD(v.due));return}
   const kind=t.dataset.rqo?'out':'hold';if(kind==='out'&&x.b.borrowedBy){toast('This book is already out');return}
   const v=await acceptDlg(kind,x);if(!v)return;
-  let pt=matchPatron(r);if(!pt)pt=await savePatron({name:r.req_name||x.v.name,email:r.req_email||'',phone:r.req_phone||'',user_id:r.requester});
+  let pt=matchPatron(r);if(!pt)pt=await savePatron({name:r.req_name||x.v.name,email:r.req_email||'',phone:r.req_phone||'',address:r.req_address||'',nationality:r.req_nationality||'',user_id:r.requester});
+  else if((!pt.address&&r.req_address)||(!pt.nationality&&r.req_nationality)){await sb.from('patrons').update({address:pt.address||r.req_address||'',nationality:pt.nationality||r.req_nationality||''}).eq('id',pt.id)}
   else if(!pt.user_id){await sb.from('patrons').update({user_id:r.requester}).eq('id',pt.id);pt.user_id=r.requester}
-  if(kind==='out'){const d={...x.b,borrowedBy:pt.name,patronId:pt.id,borrowedOn:today(),dueOn:v.due};if(x.b.reservedFor===pt.name){d.reservedFor='';d.reservedOn=''}await saveBook(d,x.b.id);
-    await markHandled(k,'out',pt.id,{out_on:today(),due_on:v.due,book_title:x.b.title,owner_reply:v.note||''});toast(`Checked out to ${pt.name}, due ${fmtD(v.due)}`)}
+  const pol=kind==='out'?readPolicy(v):null;if(pol&&v.pdef)updProfile({late_policy:pol}).catch(()=>{});
+  if(kind==='out'){const d={...x.b,borrowedBy:pt.name,patronId:pt.id,borrowedOn:today(),dueOn:v.due,_fee:{...pol,request_id:k}};if(x.b.reservedFor===pt.name){d.reservedFor='';d.reservedOn=''}await saveBook(d,x.b.id);
+    await markHandled(k,'out',pt.id,{out_on:today(),due_on:v.due,book_title:x.b.title,owner_reply:v.note||'',fee_type:pol.type,fee_amount:pol.amount,policy_note:pol.note});toast(`Checked out to ${pt.name}, due ${fmtD(v.due)}`)}
   else{await saveBook({...x.b,reservedFor:pt.name,reservedOn:today()},x.b.id);await markHandled(k,'approved',pt.id,{book_title:x.b.title,owner_reply:v.note||''});toast('Hold placed for '+pt.name)}
   await sendNote(r.requester,v.note);schedulePersonal()});
 $('[data-lp=holds]').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -1263,44 +1294,25 @@ async function loadPersonal(){if(!me)return;
   if(ids.length){const {data}=await sb.from('profiles').select('id,display_name,library_name').in('id',ids);(data||[]).forEach(p=>nameOf[p.id]={name:p.display_name||'Someone',lib:p.library_name||'Library'})}
   if(chatWith)await markRead();
   renderMine();renderInbox();renderChat();renderLending();renderPanel();badges()}
-function badges(){const own=unreadIn(m=>m.owner===me).length,mem=unreadIn(m=>m.member===me).length,rq=pendingReqs().length;
-  const a=$('#nb-l');a.hidden=!(own+rq);a.textContent=own+rq;const b=$('#nb-m');b.hidden=!mem;b.textContent=mem}
+function badges(){const all=unreadIn(()=>true).length,rq=pendingReqs().length;
+  const a=$('#nb-l');a.hidden=!rq;a.textContent=rq;const b=$('#nb-m');b.hidden=!all;b.textContent=all}
 async function markRead(){if(!chatWith)return;const ids=msgs.filter(m=>m.owner===chatWith.o&&m.member===chatWith.m&&m.sender!==me&&!m.read_at).map(m=>m.id);if(!ids.length)return;
   const now=new Date().toISOString();msgs.forEach(m=>{if(ids.includes(m.id))m.read_at=now});await sb.from('dl_messages').update({read_at:now}).in('id',ids)}
-/* chat dialog */
-function openChat(o,m){chatWith={o,m};const other=o===me?m:o;const d=$('#dlg');d.className='dlg chat';
-  d.innerHTML=`<div class="chh"><div class="row" style="gap:10px">${avHTML(o===me?pname(other):libname(other))}<div><b>${esc(o===me?pname(other):libname(other))}</b><div class="small mut">${o===me?'Patron · '+esc((patrons.find(p=>p.user_id===m)||{}).pid||'DiyLibrary member'):'Library owner · '+esc(pname(other))}</div></div></div><button class="ghost" id="ch-x" aria-label="Close">✕</button></div>
-  <div class="cth" id="cth"></div><form class="chf" id="chf"><textarea id="ch-in" rows="2" placeholder="Write a message…" maxlength="4000"></textarea><button class="pri">Send</button></form>`;
-  $('#ov').hidden=false;renderChat();markRead().then(()=>{renderInbox();renderMine();badges()});$('#ch-in').focus();
-  $('#ch-x').onclick=closeDlg;
-  $('#ch-in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chf').requestSubmit()}};
-  $('#chf').onsubmit=async e=>{e.preventDefault();const body=$('#ch-in').value.trim();if(!body||!chatWith)return;$('#ch-in').value='';
-    const tmp={id:'tmp'+Date.now(),owner:chatWith.o,member:chatWith.m,sender:me,body,created_at:new Date().toISOString(),read_at:null};msgs.push(tmp);renderChat();
-    const {error}=await sb.from('dl_messages').insert({owner:chatWith.o,member:chatWith.m,sender:me,body});
-    if(error){msgs=msgs.filter(x=>x!==tmp);renderChat();toast(/row-level|policy/i.test(error.message)?'You can only message people connected to this library.':'Message not sent: '+error.message);$('#ch-in').value=body;return}
-    schedulePersonal()}}
-function renderChat(){const th=$('#cth');if(!th||!chatWith||$('#ov').hidden)return;const L=msgs.filter(m=>m.owner===chatWith.o&&m.member===chatWith.m);
-  th.innerHTML=L.length?L.map(m=>`<div class="bub ${m.sender===me?'me':''}"><div>${esc(m.body).replace(/\n/g,'<br>')}</div><small>${esc(fmtT(m.created_at))}${m.sender===me&&m.read_at?' · Seen':''}</small></div>`).join(''):'<p class="mut small" style="text-align:center;margin:30px 0">No messages yet. Say hello!</p>';
-  th.scrollTop=th.scrollHeight}
-/* owner's deck: incoming messages only */
-function renderInbox(){const el=$('#inbox');if(!el)return;const un=unreadIn(m=>m.owner===me);const by={};un.forEach(m=>{(by[m.member]=by[m.member]||[]).push(m)});const ks=Object.keys(by);
-  el.innerHTML=ks.length?`<div class="inbox"><div class="row" style="justify-content:space-between"><b>New messages from patrons</b><span class="small mut">${un.length} unread</span></div>${ks.map(k=>{const l=by[k][by[k].length-1];return `<button class="inr" data-chat-o="${esc(me)}" data-chat-m="${esc(k)}">${avHTML(pname(k))}<span style="flex:1;min-width:0"><b>${esc(pname(k))}</b><span class="small mut snipl">${esc(l.body)}</span></span><span class="pill rs">${by[k].length}</span></button>`}).join('')}</div>`:''}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-chat-o]');if(c){e.preventDefault();openChat(c.dataset.chatO,c.dataset.chatM)}});
 /* friend side: My borrowing */
 const reqStatus=r=>({pending:'<span class="pill">Waiting for the owner</span>',approved:'<span class="pill rs">Accepted · on hold for you</span>',out:'<span class="pill ok">Borrowing</span>',returned:'<span class="pill">Returned</span>',declined:'<span class="pill bw">Not accepted</span>'}[r.status]||'');
 function renderMine(){if(!$('#v-mine'))return;
   const conv={};msgs.filter(m=>m.member===me).forEach(m=>{conv[m.owner]=m});joined.forEach(j=>{if(!(j.owner in conv))conv[j.owner]=null});
   const cks=Object.keys(conv).sort((a,b)=>String(conv[b]?.created_at||'').localeCompare(String(conv[a]?.created_at||'')));
-  $('#mine-msgs').innerHTML=cks.length?cks.map(o=>{const l=conv[o],n=unreadIn(m=>m.member===me&&m.owner===o).length;return `<button class="inr" data-chat-o="${esc(o)}" data-chat-m="${esc(me)}">${avHTML(libname(o))}<span style="flex:1;min-width:0"><b>${esc(libname(o))}</b><span class="small mut snipl">${l?esc((l.sender===me?'You: ':'')+l.body):'Start a conversation with the owner'}</span></span>${n?`<span class="pill rs">${n} new</span>`:'<span class="small mut">Open</span>'}</button>`}).join(''):'<p class="mut small">When a library owner messages you, or you join a library with a code, your conversations appear here.</p>';
+  if($('#mine-msgs'))$('#mine-msgs').innerHTML=cks.length?cks.map(o=>{const l=conv[o],n=unreadIn(m=>m.member===me&&m.owner===o).length;return `<button class="inr" data-chat-o="${esc(o)}" data-chat-m="${esc(me)}">${avHTML(libname(o))}<span style="flex:1;min-width:0"><b>${esc(libname(o))}</b><span class="small mut snipl">${l?esc((l.sender===me?'You: ':'')+l.body):'Start a conversation with the owner'}</span></span>${n?`<span class="pill rs">${n} new</span>`:'<span class="small mut">Open</span>'}</button>`}).join(''):'<p class="mut small">When a library owner messages you, or you join a library with a code, your conversations appear here.</p>';
   const B=mine.filter(r=>r.kind!=='change'),C=mine.filter(r=>r.kind==='change');
   const out=B.filter(r=>r.status==='out'),open=B.filter(r=>['pending','approved','declined'].includes(r.status)),done=B.filter(r=>r.status==='returned');
   const chg=r=>C.filter(c=>c.parent_id===r.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
-  $('#mine-out').innerHTML=out.length?out.map(r=>{const od=r.due_on&&r.due_on<today(),c=chg(r);return `<div class="card myb ${od?'od':''}"><div style="flex:1;min-width:0"><div class="small mut">${esc(libname(r.owner))}</div><h3 style="margin:2px 0 6px">${esc(r.book_title||'Book')}</h3><div class="small mut">Borrowed ${esc(fmtD(r.out_on))}</div>
+  $('#mine-out').innerHTML=out.length?out.map(r=>{const od=r.due_on&&r.due_on<today(),c=chg(r);return `<div class="card myb ${od?'od':''}"><div style="flex:1;min-width:0"><div class="small mut">${esc(libname(r.owner))}</div><h3 style="margin:2px 0 6px">${esc(r.book_title||'Book')}</h3><div class="small mut">Borrowed ${esc(fmtD(r.out_on))}</div>${r.fee_type&&r.fee_type!=='none'?`<div class="polline"><b>Late-return policy:</b> ${esc(polText(r.fee_type,r.fee_amount))}${r.policy_note?' · '+esc(r.policy_note):''}${od&&r.fee_type==='daily'&&!r.fee_status?` · <b style="color:var(--acc)">${esc(money(lateDays(r)*(+r.fee_amount||0)))} so far</b>`:''}</div>`:''}${r.fee_status==='owed'?`<div class="polline" style="color:var(--acc)"><b>Late fee owed: ${esc(money(r.fee_due))}</b></div>`:r.fee_status==='paid'?'<div class="polline">Late fee paid. Thank you!</div>':r.fee_status==='waived'?'<div class="polline">The owner waived the late fee.</div>':''}
     ${c?`<div class="small" style="margin-top:6px">Change request${c.wanted_on?' (until '+esc(fmtD(c.wanted_on))+')':''}: ${c.status==='pending'?'<b>waiting for the owner</b>':c.status==='approved'?'<b style="color:var(--ok)">accepted</b>':'<b style="color:var(--acc)">not accepted</b>'}</div>`:''}</div>
     <div class="due"><small>${od?'Overdue since':'Due back'}</small><b>${esc(r.due_on?fmtD(r.due_on):'No date')}</b></div>
     <div class="row" style="flex-basis:100%">${c?.status==='pending'?`<button data-cchg="${esc(c.id)}">Cancel change request</button>`:`<button class="pri" data-chg="${esc(r.id)}">Request a change</button>`}<button data-chat-o="${esc(r.owner)}" data-chat-m="${esc(me)}">Message the owner</button></div></div>`}).join(''):'<p class="mut small">You are not borrowing any books right now.</p>';
   $('#mine-req').innerHTML=open.length?tbl(['Book','Library','Asked on','Status',''],open.map(r=>`<tr><td data-l="Book"><b>${esc(r.book_title||'Book')}</b></td><td data-l="Library">${esc(libname(r.owner))}</td><td data-l="Asked on">${esc(fmtD(String(r.created_at).slice(0,10)))}</td><td data-l="Status">${reqStatus(r)}${r.owner_reply?`<div class="small mut">“${esc(r.owner_reply)}”</div>`:''}</td><td>${r.status==='pending'?`<button data-mcancel="${esc(r.id)}">Cancel</button>`:''}</td></tr>`)):'<p class="mut small">No open requests. Open a library under Sharing and press “Request to borrow” on a book.</p>';
-  $('#mine-hist').innerHTML=done.length?tbl(['Book','Library','Borrowed','Returned'],done.map(r=>`<tr><td data-l="Book"><b>${esc(r.book_title||'Book')}</b></td><td data-l="Library">${esc(libname(r.owner))}</td><td data-l="Borrowed">${esc(fmtD(r.out_on))}</td><td data-l="Returned">${esc(fmtD(r.returned_on))}</td></tr>`)):'<p class="mut small">Books you return will be listed here.</p>'}
+  $('#mine-hist').innerHTML=done.length?tbl(['Book','Library','Borrowed','Returned','Late fee'],done.map(r=>`<tr><td data-l="Book"><b>${esc(r.book_title||'Book')}</b></td><td data-l="Library">${esc(libname(r.owner))}</td><td data-l="Borrowed">${esc(fmtD(r.out_on))}</td><td data-l="Returned">${esc(fmtD(r.returned_on))}</td><td data-l="Late fee">${r.fee_status==='owed'?`<b style="color:var(--acc)">${esc(money(r.fee_due))} owed</b>`:r.fee_status==='paid'?'Paid':r.fee_status==='waived'?'Waived':'—'}</td></tr>`)):'<p class="mut small">Books you return will be listed here.</p>'}
 function dlgForm(title,html,ok,danger){return new Promise(res=>{const d=$('#dlg');d.className='dlg sm';
   d.innerHTML=`<form id="dfm"><h3>${esc(title)}</h3>${html}<div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="ghost" id="dfm-x">Cancel</button><button class="pri" ${danger?'style="background:var(--acc);border-color:var(--acc)"':''}>${esc(ok)}</button></div></form>`;
   $('#ov').hidden=false;(d.querySelector('input,select,textarea')||d.querySelector('.pri')).focus();
@@ -1316,28 +1328,151 @@ async function openChangeForm(r){if(!r)return;const def=r.due_on?(()=>{const d=n
 $('#v-mine').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.chg)openChangeForm(mine.find(r=>r.id===t.dataset.chg));
   if(t.dataset.cchg||t.dataset.mcancel){const id=t.dataset.cchg||t.dataset.mcancel;const ok=await ask('Cancel this request?',null,null,'Cancel request',true);if(!ok)return;await sb.from('borrow_requests').delete().eq('id',id).eq('status','pending');toast('Request cancelled');schedulePersonal();if(shOwner)loadShared()}});
-/* owner: accept dialogs */
+async function sendNote(member,note){if(note)await sb.from('dl_messages').insert({owner:me,member,sender:me,body:note})}
+/* ===== professional module: fees, patrons drawer, messages page, guests ===== */
+const NATS=['Kuwaiti','Saudi','Emirati','Qatari','Bahraini','Omani','Egyptian','Jordanian','Lebanese','Syrian','Palestinian','Iraqi','Yemeni','Sudanese','Moroccan','Algerian','Tunisian','Libyan','Indian','Pakistani','Bangladeshi','Sri Lankan','Nepali','Filipino','Indonesian','Iranian','Turkish','Afghan','Ethiopian','Somali','Nigerian','Kenyan','South African','British','American','Canadian','Australian','French','German','Italian','Spanish','Russian','Chinese','Japanese','Korean','Malaysian','Thai','Vietnamese','Brazilian','Mexican','Other'];
+document.body.insertAdjacentHTML('beforeend','<datalist id="natlist">'+NATS.map(n=>`<option value="${n}">`).join('')+'</datalist>');
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const lateDays=l=>{if(!l?.due_on)return 0;const end=l.returned_on||today();return Math.max(0,dayDiff(l.due_on,end))};
+const feeOf=l=>{if(!l||l.fee_waived||!l.fee_type||l.fee_type==='none')return 0;const d=lateDays(l);if(!d)return 0;return l.fee_type==='daily'?d*(+l.fee_amount||0):(+l.fee_amount||0)};
+const owedOf=l=>Math.max(0,+(feeOf(l)-(+l.fee_paid||0)).toFixed(3));
+const polText=(t,a)=>t==='daily'?`${money(a)||a} per day late`:t==='fixed'?`${money(a)||a} if returned late`:'No late fee';
+const feeState=l=>l.fee_waived?'waived':!l.fee_type||l.fee_type==='none'?'':feeOf(l)===0?(lateDays(l)?'':'policy'):owedOf(l)>0?'owed':'paid';
+async function syncFee(l){if(!l?.request_id)return;const st=feeState(l);await sb.from('borrow_requests').update({fee_status:st==='policy'?'':st,fee_due:owedOf(l)||null}).eq('id',l.request_id).eq('owner',me)}
+function policyFields(def){def=def||lib?.latePolicy||{};const t=def.type||'none';
+  return `<div class="polbox"><div class="g2"><label class="fl">Late-return policy<select name="ptype" data-pol><option value="none" ${t==='none'?'selected':''}>No late fee</option><option value="daily" ${t==='daily'?'selected':''}>Fee for each day late</option><option value="fixed" ${t==='fixed'?'selected':''}>One fee if returned late</option></select></label>
+  <label class="fl">Amount (${esc(lib?.currency||'KWD')})<input name="pamount" type="number" min="0" step="any" inputmode="decimal" value="${esc(def.amount??'')}" placeholder="0.500"></label></div>
+  <label class="fl">Policy text the borrower will see<textarea name="pnote" rows="2" placeholder="For example: Please return the book on time. Late returns are charged per day.">${esc(def.note||'')}</textarea></label></div>`}
+document.addEventListener('change',e=>{if(e.target.matches('[data-pol]')){const box=e.target.closest('.polbox');box.querySelector('[name=pamount]').closest('label').style.opacity=e.target.value==='none'?.4:1}});
+const readPolicy=v=>({type:v.ptype||'none',amount:v.ptype&&v.ptype!=='none'&&v.pamount!==''?+v.pamount:null,note:v.pnote||''});
+
+/* ---------- accept dialog (borrow / hold / change) with policy ---------- */
 async function acceptDlg(kind,x){const r=x.r;const isChange=kind==='change';
   return dlgForm(isChange?'Accept change request':kind==='out'?'Accept and check out':'Accept as hold',`<p class="small mut" style="margin-top:0">${esc(r.req_name||pname(r.requester))} · ${esc(x.b.title)}</p>
     ${kind!=='hold'?`<label class="fl">${isChange?'New due date':'Due back on'}<input name="due" type="date" required min="${today()}" value="${esc(isChange?(r.wanted_on||x.b.dueOn||plusDays(7)):plusDays(14))}"></label>`:''}
-    <label class="fl">Message to ${esc(r.req_name||'them')} (optional)<textarea name="note" rows="2" placeholder="${kind==='out'?'For example: Pick it up from my house on Friday.':'Optional'}"></textarea></label>
-    <p class="small mut">They will see ${kind!=='hold'?'the due date':'that it is on hold for them'} in their account.</p>`,isChange?'Accept change':kind==='out'?'Check out':'Place hold')}
-async function sendNote(member,note){if(note)await sb.from('dl_messages').insert({owner:me,member,sender:me,body:note})}
-/* patron history management */
-$('#pt-detail').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const p=patrons.find(x=>x.id===ptSel);if(!p)return;
-  if(t.dataset.lr){const l=loans.find(x=>x.id===t.dataset.lr);if(!l)return;const b=books.find(x=>x.id===l.book_id);
-    if(b&&b.borrowedBy&&(b.patronId===p.id||b.borrowedBy===p.name))await saveBook({...b,borrowedBy:'',borrowedOn:'',dueOn:'',patronId:''},b.id);else await sb.from('loans').update({returned_on:today()}).eq('id',l.id);toast('Marked as returned');scheduleRefresh()}
-  if(t.dataset.le){const l=loans.find(x=>x.id===t.dataset.le);if(!l)return;const v=await dlgForm('Edit loan',`<p class="small mut" style="margin-top:0">${esc(l.book_title)}</p><label class="fl">Borrowed on<input name="out" type="date" required value="${esc(l.out_on||'')}"></label><label class="fl">Due back<input name="due" type="date" value="${esc(l.due_on||'')}"></label><label class="fl">Returned on <span class="mut" style="font-weight:400">(empty = still out)</span><input name="ret" type="date" value="${esc(l.returned_on||'')}"></label>`,'Save');
-    if(!v)return;await sb.from('loans').update({out_on:v.out||today(),due_on:v.due||null,returned_on:v.ret||null}).eq('id',l.id);
-    const b=books.find(x=>x.id===l.book_id);if(b&&!l.returned_on&&b.borrowedBy&&(b.patronId===p.id||b.borrowedBy===p.name)&&!v.ret&&(b.dueOn||'')!==(v.due||''))await saveBook({...b,dueOn:v.due||'',borrowedOn:v.out||b.borrowedOn},b.id);
-    toast('Loan updated');scheduleRefresh()}
-  if(t.dataset.ld){const l=loans.find(x=>x.id===t.dataset.ld);if(!l)return;const ok=await ask('Delete this history entry?',`${l.book_title} · ${fmtD(l.out_on)}. The book itself is not changed.`,null,'Delete',true);if(!ok)return;await sb.from('loans').delete().eq('id',l.id);loans=loans.filter(x=>x.id!==l.id);renderLending();toast('Entry deleted')}
-  if(t.id==='pl-add'){const v=await dlgForm('Add a past loan',`<label class="fl">Book<select name="book"><option value="">Choose a book…</option>${sortF(books).map(b=>`<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}<option value="__other">A book not in my library</option></select></label><label class="fl">Title (if not in your library)<input name="title"></label><label class="fl">Borrowed on<input name="out" type="date" required value="${today()}"></label><label class="fl">Due back<input name="due" type="date"></label><label class="fl">Returned on<input name="ret" type="date" value="${today()}"></label>`,'Add to history');
-    if(!v)return;const b=books.find(x=>x.id===v.book);const title=b?.title||v.title;if(!title){toast('Choose a book or type a title');return}
-    const {error}=await sb.from('loans').insert({owner:me,book_id:b?.id||null,book_title:title,patron_id:p.id,patron_name:p.name,out_on:v.out||today(),due_on:v.due||null,returned_on:v.ret||null});toast(error?'Could not add: '+error.message:'Added to history');scheduleRefresh()}
-  if(t.id==='pl-link'){const v=$('#pl-acc').value;if(!v)return;await sb.from('patrons').update({user_id:v}).eq('id',p.id);p.user_id=v;toast('Account linked');renderLending();scheduleRefresh()}
-  if(t.id==='pl-unlink'){await sb.from('patrons').update({user_id:null}).eq('id',p.id);p.user_id='';renderLending();scheduleRefresh()}});
+    ${kind==='out'?policyFields()+'<label class="row small" style="font-weight:400;margin:-4px 0 10px"><input type="checkbox" name="pdef" value="1" style="width:18px;min-height:18px"> Save as my default policy</label>':''}
+    <label class="fl">Message to ${esc(r.req_name||'them')} (optional)<textarea name="note" rows="2" placeholder="${kind==='out'?'For example: Pick it up from my house on Friday.':'Optional'}"></textarea></label>`,isChange?'Accept change':kind==='out'?'Check out':'Place hold')}
+document.addEventListener('change',e=>{if(e.target.name==='pdef')e.target.value=e.target.checked?'1':''});
 
+/* ---------- patrons: compact table + side drawer ---------- */
+let pFilter='all',pdId=null,pdTab='loans';
+function patronStats(p){const L=loansOf(p);const out=L.filter(l=>!l.returned_on);return{L,out,od:out.filter(l=>l.due_on&&l.due_on<today()).length,owed:L.reduce((s,l)=>s+owedOf(l),0),last:L[0]?.out_on||''}}
+function renderPatrons(){const q=$('#pt-q').value.trim().toLowerCase(),qd=digits(q);
+  $$('#pt-f [data-pf]').forEach(b=>b.classList.toggle('on',b.dataset.pf===pFilter));
+  const rows=patrons.map(p=>({p,s:patronStats(p)})).filter(({p,s})=>(!q||[p.name,p.email,p.pid,p.nationality,p.address].join(' ').toLowerCase().includes(q)||(qd.length>=2&&(digits(p.phone).includes(qd)||digits(p.pid).includes(qd))))&&(pFilter==='all'||(pFilter==='out'&&s.out.length)||(pFilter==='od'&&s.od)||(pFilter==='fee'&&s.owed>0)));
+  $('#pt-count').textContent=`${rows.length} of ${patrons.length} patrons`;
+  $('#pt-tbl').innerHTML=rows.length?`<div class="tblw ptt"><table class="stack"><thead><tr><th>Patron</th><th>Phone</th><th>Nationality</th><th class="num">Borrowing</th><th class="num">Overdue</th><th class="num">Fees owed</th><th>Last borrowed</th></tr></thead><tbody>${rows.map(({p,s})=>{const un=p.user_id?unreadIn(m=>m.owner===me&&m.member===p.user_id).length:0;
+    return `<tr data-pid="${esc(p.id)}" class="${pdId===p.id?'sel':''}"><td data-l="Patron"><span class="tcell">${avHTML(p.name)}<span><b class="pn">${esc(p.name)}</b>${un?' <span class="dot" title="New message"></span>':''}<span class="small mut" style="display:block">${esc(p.pid)}</span></span></span></td><td data-l="Phone">${esc(p.phone||'—')}</td><td data-l="Nationality">${esc(p.nationality||'—')}</td><td data-l="Borrowing" class="num">${s.out.length||'—'}</td><td data-l="Overdue" class="num">${s.od?`<span class="pill bw">${s.od}</span>`:'—'}</td><td data-l="Fees owed" class="num">${s.owed?`<b style="color:var(--acc)">${esc(money(s.owed))}</b>`:'—'}</td><td data-l="Last borrowed">${esc(s.last?fmtD(s.last):'—')}</td></tr>`}).join('')}</tbody></table></div>`
+    :`<div class="empty mut">${patrons.length?'No patron matches.':'No patrons yet. They are added when you accept a request, or press “+ New patron”.'}</div>`;
+  renderPatronDrawer()}
+$('#pt-q').oninput=renderPatrons;
+$('#pt-f').onclick=e=>{const b=e.target.closest('[data-pf]');if(b){pFilter=b.dataset.pf;renderPatrons()}};
+$('#pt-tbl').onclick=e=>{const r=e.target.closest('tr[data-pid]');if(r)openPatron(r.dataset.pid)};
+$('#pt-new').onclick=()=>openPatron('new');
+function openPatron(id,tab){pdId=id;pdTab=tab||(id==='new'?'details':'loans');$('#pd').hidden=false;document.body.style.overflow='hidden';renderPatronDrawer();renderPatrons()}
+function closePatron(){pdId=null;$('#pd').hidden=true;document.body.style.overflow='';chatWith=selConv&&location.hash==='#messages'?{o:selConv.o,m:selConv.m}:null;renderPatrons()}
+function renderPatronDrawer(){const el=$('#pdin');if(!pdId||$('#pd').hidden)return;if(document.activeElement?.closest?.('#pdin form'))return;
+  const isNew=pdId==='new';const p=isNew?{id:'',name:'',pid:'',phone:'',email:'',address:'',nationality:'',user_id:''}:patrons.find(x=>x.id===pdId);if(!p){closePatron();return}
+  const s=isNew?{L:[],out:[],od:0,owed:0}:patronStats(p);const un=p.user_id?unreadIn(m=>m.owner===me&&m.member===p.user_id).length:0;
+  const tabs=isNew?[['details','New patron']]:[['loans',`Loans <span class="mut">${s.L.length}</span>`],['fees',`Fees${s.owed?` <span class="pill bw">${esc(money(s.owed))}</span>`:''}`],['msgs',`Messages${un?` <span class="dot"></span>`:''}`],['details','Details']];
+  let body='';
+  if(pdTab==='loans'){const st=l=>l.returned_on?(lateDays(l)?`<span class="pill bw">Late · ${esc(fmtD(l.returned_on))}</span>`:`<span class="pill ok">Returned · ${esc(fmtD(l.returned_on))}</span>`):(l.due_on&&l.due_on<today()?`<span class="pill bw">Overdue ${lateDays(l)}d</span>`:'<span class="pill rs">Out</span>');
+    body=`<div class="tbar2"><span class="small mut">${s.L.length} loan${s.L.length===1?'':'s'} · ${new Set(s.L.map(l=>l.book_id||l.book_title)).size} different books</span><button class="sm" id="pl-add">+ Add past loan</button></div>
+    ${s.L.length?`<div class="tblw"><table class="stack dense"><thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${s.L.map(l=>`<tr><td data-l="Book"><b>${esc(l.book_title||'Deleted book')}</b></td><td data-l="Borrowed">${esc(fmtD(l.out_on))}</td><td data-l="Due">${esc(l.due_on?fmtD(l.due_on):'—')}</td><td data-l="Status">${st(l)}</td><td class="acts">${l.returned_on?'':`<button class="ib" data-lr="${esc(l.id)}" title="Mark returned" aria-label="Mark returned"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></button>`}<button class="ib" data-le="${esc(l.id)}" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ib dz" data-ld="${esc(l.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut small">No loans yet.</p>'}`}
+  if(pdTab==='fees'){const F=s.L.filter(l=>l.fee_type&&l.fee_type!=='none');
+    body=`<div class="feesum"><div><small>Owed now</small><b>${esc(money(s.owed)||money(0))}</b></div><div><small>Paid so far</small><b>${esc(money(s.L.reduce((a,l)=>a+(+l.fee_paid||0),0))||money(0))}</b></div><div><small>Loans with a policy</small><b>${F.length}</b></div></div>
+    ${F.length?`<div class="tblw"><table class="stack dense"><thead><tr><th>Book</th><th>Policy</th><th class="num">Days late</th><th class="num">Fee</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>${F.map(l=>{const fs=feeState(l);return `<tr><td data-l="Book"><b>${esc(l.book_title)}</b><span class="small mut" style="display:block">due ${esc(fmtD(l.due_on))}</span></td><td data-l="Policy">${esc(polText(l.fee_type,l.fee_amount))}</td><td data-l="Days late" class="num">${lateDays(l)||'—'}</td><td data-l="Fee" class="num">${esc(money(feeOf(l))||'—')}</td><td data-l="Paid" class="num">${esc(+l.fee_paid?money(l.fee_paid):'—')}</td><td data-l="Status">${fs==='owed'?`<span class="pill bw">Owes ${esc(money(owedOf(l)))}</span>`:fs==='paid'?'<span class="pill ok">Paid</span>':fs==='waived'?'<span class="pill">Waived</span>':'<span class="pill">No fee yet</span>'}</td><td class="acts">${fs==='owed'?`<button class="sm pri" data-fp="${esc(l.id)}">Record payment</button>`:''}${l.fee_waived?`<button class="sm" data-fr="${esc(l.id)}">Restore</button>`:`<button class="sm" data-fw="${esc(l.id)}">Waive</button>`}<button class="ib" data-fe="${esc(l.id)}" title="Edit policy" aria-label="Edit policy"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut small">No loan for this patron has a late-return policy. You set one when you accept a request or check a book out.</p>'}`}
+  if(pdTab==='msgs'){body=p.user_id?`<div class="pmsg">${threadHTML(me,p.user_id)}</div>`:`<div class="note">To message ${esc(p.name)}, link them to their DiyLibrary account in <b>Details</b>. Anyone who opened your library with your code or sent you a request can be linked.</div>`}
+  if(pdTab==='details'){const cands=[...visitors.map(v=>[v.id,v.name+(v.lib?' · '+v.lib:'')]),...reqs.map(r=>[r.requester,(r.req_name||'Someone')+' · requester'])].filter((c,i,a)=>a.findIndex(z=>z[0]===c[0])===i&&!patrons.some(q=>q.user_id===c[0]&&q.id!==p.id));
+    body=`<form id="pdf" class="g2 pdf"><label class="fl">Full name *<input name="name" required value="${esc(p.name)}"></label><label class="fl">Patron number<input name="pid" value="${esc(p.pid)}" placeholder="Created automatically"></label>
+    <label class="fl">Phone<input name="phone" type="tel" value="${esc(p.phone)}"></label><label class="fl">Email<input name="email" type="email" value="${esc(p.email)}"></label>
+    <label class="fl full">Home address<input name="address" value="${esc(p.address)}" placeholder="Area, block, street, house"></label><label class="fl">Nationality<input name="nationality" list="natlist" value="${esc(p.nationality)}"></label>
+    <label class="fl">DiyLibrary account (for messages)<select name="user_id"><option value="">Not linked</option>${p.user_id&&!cands.some(c=>c[0]===p.user_id)?`<option value="${esc(p.user_id)}" selected>${esc(pname(p.user_id))}</option>`:''}${cands.map(c=>`<option value="${esc(c[0])}" ${c[0]===p.user_id?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label>
+    <div class="full row" style="justify-content:space-between"><button class="pri">${isNew?'Add patron':'Save changes'}</button>${isNew?'':'<button type="button" class="ghost danger" id="pd-del">Delete patron</button>'}</div></form>`}
+  el.innerHTML=`<div class="ptool"><span class="pdt">${isNew?'New patron':'Patron'}</span>${!isNew&&p.user_id?`<button data-tab2="msgs">Message</button>`:''}<button class="x" id="pd-x" aria-label="Close">✕</button></div>
+  ${isNew?'':`<div class="pdh">${avHTML(p.name)}<div style="min-width:0"><h2>${esc(p.name)}</h2><div class="small mut">${esc([p.pid,p.phone,p.email].filter(Boolean).join(' · '))}</div><div class="small mut">${esc([p.address,p.nationality].filter(Boolean).join(' · '))}</div></div></div>
+  <div class="pdstats"><div><b>${s.L.length}</b><small>loans</small></div><div><b>${s.out.length}</b><small>borrowing</small></div><div><b class="${s.od?'red':''}">${s.od}</b><small>overdue</small></div><div><b class="${s.owed?'red':''}">${esc(money(s.owed)||money(0))}</b><small>fees owed</small></div></div>`}
+  <div class="ptabs pdtabs">${tabs.map(([k,l])=>`<button data-tab2="${k}" class="${pdTab===k?'on':''}">${l}</button>`).join('')}</div><div class="pdbody">${body}</div>`;
+  if(pdTab==='msgs'&&p.user_id){chatWith={o:me,m:p.user_id};markRead().then(badges);const th=el.querySelector('.cth');if(th)th.scrollTop=th.scrollHeight}}
+$('#pd').addEventListener('click',async e=>{if(e.target.id==='pd'||e.target.closest('#pd-x')){closePatron();return}
+  const t=e.target.closest('button');if(!t)return;if(t.dataset.tab2){pdTab=t.dataset.tab2;renderPatronDrawer();return}
+  const p=patrons.find(x=>x.id===pdId);
+  if(t.id==='pd-del'&&p){const ok=await ask(`Delete ${p.name}?`,'Their details are removed. Their loan history stays, under their name.',null,'Delete',true);if(!ok)return;await sb.from('patrons').delete().eq('id',p.id);patrons=patrons.filter(x=>x.id!==p.id);closePatron();toast('Patron deleted');return}
+  if(!p)return;
+  const l=loans.find(x=>x.id===(t.dataset.lr||t.dataset.le||t.dataset.ld||t.dataset.fp||t.dataset.fw||t.dataset.fr||t.dataset.fe));
+  if(t.dataset.lr&&l){const b=books.find(x=>x.id===l.book_id);if(b&&b.borrowedBy&&(b.patronId===p.id||b.borrowedBy===p.name))await saveBook({...b,borrowedBy:'',borrowedOn:'',dueOn:'',patronId:''},b.id);else{await sb.from('loans').update({returned_on:today()}).eq('id',l.id);l.returned_on=today();await syncFee(l)}toast('Marked as returned');scheduleRefresh()}
+  if(t.dataset.le&&l){const v=await dlgForm('Edit loan',`<p class="small mut" style="margin-top:0">${esc(l.book_title)}</p><div class="g2"><label class="fl">Borrowed on<input name="out" type="date" required value="${esc(l.out_on||'')}"></label><label class="fl">Due back<input name="due" type="date" value="${esc(l.due_on||'')}"></label></div><label class="fl">Returned on <span class="mut" style="font-weight:400">(empty = still out)</span><input name="ret" type="date" value="${esc(l.returned_on||'')}"></label>`,'Save');
+    if(!v)return;await sb.from('loans').update({out_on:v.out||today(),due_on:v.due||null,returned_on:v.ret||null}).eq('id',l.id);Object.assign(l,{out_on:v.out,due_on:v.due||null,returned_on:v.ret||null});
+    const b=books.find(x=>x.id===l.book_id);if(b&&b.borrowedBy&&(b.patronId===p.id||b.borrowedBy===p.name)&&!v.ret&&(b.dueOn||'')!==(v.due||''))await saveBook({...b,dueOn:v.due||'',borrowedOn:v.out||b.borrowedOn},b.id);
+    await syncFee(l);toast('Loan updated');scheduleRefresh()}
+  if(t.dataset.ld&&l){const ok=await ask('Delete this loan from the history?',`${l.book_title} · ${fmtD(l.out_on)}. The book itself is not changed.`,null,'Delete',true);if(!ok)return;await sb.from('loans').delete().eq('id',l.id);loans=loans.filter(x=>x.id!==l.id);renderPatrons();toast('Deleted')}
+  if(t.dataset.fp&&l){const v=await dlgForm('Record payment',`<p class="small mut" style="margin-top:0">${esc(l.book_title)} · owes ${esc(money(owedOf(l)))}</p><label class="fl">Amount paid (${esc(lib?.currency||'KWD')})<input name="amt" type="number" min="0" step="any" required value="${owedOf(l)}"></label><label class="fl">Note<input name="note" placeholder="Optional, e.g. paid in cash"></label>`,'Save payment');
+    if(!v)return;l.fee_paid=+((+l.fee_paid||0)+(+v.amt||0)).toFixed(3);await sb.from('loans').update({fee_paid:l.fee_paid,fee_note:v.note||l.fee_note||''}).eq('id',l.id);await syncFee(l);renderPatrons();toast('Payment recorded')}
+  if((t.dataset.fw||t.dataset.fr)&&l){if(t.dataset.fw){const ok=await ask('Waive this late fee?','The policy is cancelled for this loan and the borrower owes nothing for it.',null,'Waive fee');if(!ok)return}
+    l.fee_waived=!!t.dataset.fw;await sb.from('loans').update({fee_waived:l.fee_waived}).eq('id',l.id);await syncFee(l);renderPatrons();toast(l.fee_waived?'Fee waived':'Fee restored')}
+  if(t.dataset.fe&&l){const v=await dlgForm('Late-return policy',`<p class="small mut" style="margin-top:0">${esc(l.book_title)}</p>`+policyFields({type:l.fee_type,amount:l.fee_amount,note:l.policy_note}),'Save policy');if(!v)return;const pol=readPolicy(v);
+    Object.assign(l,{fee_type:pol.type,fee_amount:pol.amount,policy_note:pol.note});await sb.from('loans').update({fee_type:pol.type,fee_amount:pol.amount,policy_note:pol.note}).eq('id',l.id);
+    if(l.request_id)await sb.from('borrow_requests').update({fee_type:pol.type,fee_amount:pol.amount,policy_note:pol.note}).eq('id',l.request_id).eq('owner',me);await syncFee(l);renderPatrons();toast('Policy saved')}
+  if(t.id==='pl-add'){const v=await dlgForm('Add a past loan',`<label class="fl">Book<select name="book"><option value="">Choose a book…</option>${sortF(books).map(b=>`<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}<option value="__other">A book not in my library</option></select></label><label class="fl">Title (if not in your library)<input name="title"></label><div class="g2"><label class="fl">Borrowed on<input name="out" type="date" required value="${today()}"></label><label class="fl">Due back<input name="due" type="date"></label></div><label class="fl">Returned on<input name="ret" type="date" value="${today()}"></label>`,'Add to history');
+    if(!v)return;const b=books.find(x=>x.id===v.book);const title=b?.title||v.title;if(!title){toast('Choose a book or type a title');return}
+    const {error}=await sb.from('loans').insert({owner:me,book_id:b?.id||null,book_title:title,patron_id:p.id,patron_name:p.name,out_on:v.out||today(),due_on:v.due||null,returned_on:v.ret||null});toast(error?'Could not add: '+error.message:'Added to history');scheduleRefresh()}});
+$('#pd').addEventListener('submit',async e=>{if(e.target.id!=='pdf')return;e.preventDefault();const v={};e.target.querySelectorAll('[name]').forEach(i=>v[i.name]=i.value.trim());if(!v.name)return;
+  const old=patrons.find(x=>x.id===pdId);const np=await savePatron({name:v.name,pid:v.pid,phone:v.phone,email:v.email,address:v.address,nationality:v.nationality,user_id:v.user_id||null,created:old?.created},old?.id);
+  if(old&&old.name!==v.name)for(const b of books.filter(b=>b.patronId===old.id))await saveBook({...b,borrowedBy:v.name},b.id);
+  document.activeElement?.blur();if(!old){patrons.push(np);pdId=np.id;pdTab='loans'}else Object.assign(old,{...v,user_id:v.user_id||''});renderPatrons();toast(old?'Patron saved':'Patron added');scheduleRefresh()});
+
+/* ---------- messages page ---------- */
+let selConv=null;
+function convList(){const map={};msgs.forEach(m=>{const k=m.owner+'|'+m.member;(map[k]=map[k]||{o:m.owner,m:m.member,last:null,un:0}).last=m;if(m.sender!==me&&!m.read_at)map[k].un++});
+  if(!guest)patrons.filter(p=>p.user_id).forEach(p=>{const k=me+'|'+p.user_id;if(!map[k])map[k]={o:me,m:p.user_id,last:null,un:0}});
+  joined.forEach(j=>{const k=j.owner+'|'+me;if(!map[k])map[k]={o:j.owner,m:me,last:null,un:0}});
+  return Object.values(map).sort((a,b)=>String(b.last?.created_at||'').localeCompare(String(a.last?.created_at||'')))}
+const convName=c=>c.o===me?pname(c.m):libname(c.o);
+const convRole=c=>c.o===me?('Patron'+((patrons.find(p=>p.user_id===c.m)||{}).pid?' · '+patrons.find(p=>p.user_id===c.m).pid:'')):'Library · '+pname(c.o);
+function threadHTML(o,m){const L=msgs.filter(x=>x.owner===o&&x.member===m);let lastDay='';
+  return `<div class="cth">${L.length?L.map(x=>{const d=new Date(x.created_at).toDateString();const sep=d!==lastDay?`<div class="dsep">${esc(new Date(x.created_at).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))}</div>`:'';lastDay=d;
+    return sep+`<div class="bub ${x.sender===me?'me':''}"><div>${esc(x.body).replace(/\n/g,'<br>')}</div><small>${esc(new Date(x.created_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}${x.sender===me&&x.read_at?' · Seen':''}</small></div>`}).join(''):'<p class="mut small" style="text-align:center;margin:40px 0">No messages yet. Write the first one below.</p>'}</div>
+  <form class="chf" data-o="${esc(o)}" data-m="${esc(m)}"><textarea rows="1" placeholder="Write a message…" maxlength="4000"></textarea><button class="pri" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button></form>`}
+function renderMessages(){if(!$('#v-messages')||$('#v-messages').hidden)return;const q=$('#mq').value.trim().toLowerCase();const C=convList().filter(c=>!q||convName(c).toLowerCase().includes(q)||String(c.last?.body||'').toLowerCase().includes(q));
+  $('#mconv').innerHTML=C.length?C.map(c=>{const on=selConv&&selConv.o===c.o&&selConv.m===c.m;return `<button class="cv2 ${on?'on':''} ${c.un?'un':''}" data-co="${esc(c.o)}" data-cm="${esc(c.m)}">${avHTML(convName(c))}<span class="cvt"><span class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><b>${esc(convName(c))}</b><small class="mut">${esc(c.last?fmtT(c.last.created_at):'')}</small></span><span class="small mut snipl">${c.last?esc((c.last.sender===me?'You: ':'')+c.last.body):esc(convRole(c))}</span></span>${c.un?`<span class="pill rs">${c.un}</span>`:''}</button>`}).join(''):'<p class="mut small" style="padding:12px">No conversations yet.</p>';
+  const th=$('#mthread');$('.mbox').classList.toggle('open',!!selConv);
+  if(!selConv){th.innerHTML='<div class="mempty"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16v11H8l-4 4z"/></svg><p>Choose a conversation</p></div>';return}
+  const c={o:selConv.o,m:selConv.m};const pt=c.o===me?patrons.find(p=>p.user_id===c.m):null;
+  th.innerHTML=`<div class="mth"><button class="ghost mback" aria-label="Back">←</button>${avHTML(convName(c))}<div style="flex:1;min-width:0"><b>${esc(convName(c))}</b><div class="small mut">${esc(convRole(c))}</div></div>${pt?`<button class="sm" data-openp="${esc(pt.id)}">Patron file</button>`:''}</div>${threadHTML(c.o,c.m)}`;
+  const t=th.querySelector('.cth');t.scrollTop=t.scrollHeight;chatWith=c;markRead().then(()=>{badges();renderInbox()})}
+$('#mq').oninput=renderMessages;
+$('#v-messages').addEventListener('click',e=>{const c=e.target.closest('[data-co]');if(c){selConv={o:c.dataset.co,m:c.dataset.cm};renderMessages();setTimeout(()=>$('#mthread textarea')?.focus(),30);return}
+  if(e.target.closest('.mback')){selConv=null;chatWith=null;renderMessages();return}const op=e.target.closest('[data-openp]');if(op){location.hash='lending';ltab='patrons';renderLending();openPatron(op.dataset.openp,'loans')}});
+function openChat(o,m){selConv={o,m};closeDlg();if(!$('#pv').hidden)closePanel();if(location.hash!=='#messages')location.hash='messages';else renderMessages()}
+function renderChat(){renderMessages();if(pdTab==='msgs')renderPatronDrawer()}
+document.addEventListener('keydown',e=>{if(e.target.matches('.chf textarea')&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.form.requestSubmit()}});
+document.addEventListener('input',e=>{if(e.target.matches('.chf textarea')){e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'}});
+document.addEventListener('submit',async e=>{const f=e.target.closest('.chf');if(!f)return;e.preventDefault();const ta=f.querySelector('textarea');const body=ta.value.trim();if(!body)return;ta.value='';ta.style.height='';
+  const o=f.dataset.o,m=f.dataset.m;const tmp={id:'tmp'+Date.now(),owner:o,member:m,sender:me,body,created_at:new Date().toISOString(),read_at:null};msgs.push(tmp);renderChat();
+  const {error}=await sb.from('dl_messages').insert({owner:o,member:m,sender:me,body});
+  if(error){msgs=msgs.filter(x=>x!==tmp);renderChat();toast(/row-level|policy/i.test(error.message)?'You can only message people connected to this library.':'Message not sent');return}schedulePersonal()});
+/* slim notice on the Library page */
+function renderInbox(){const el=$('#inbox');if(!el)return;const n=unreadIn(m=>m.owner===me).length;
+  el.innerHTML=n?`<a class="nbar" href="#messages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg><span><b>${n} new message${n===1?'':'s'}</b> from patrons</span><span class="nbo">Open messages →</span></a>`:''}
+
+/* ---------- guests: open a library with only the code ---------- */
+let guest=false,pendingCode='';
+$('#g-form').onsubmit=async e=>{e.preventDefault();const c=$('#g-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const gm=$('#g-msg');if(c.length<4){gm.textContent='Enter the code you were given.';return}
+  if(!sb){gm.textContent='This site is not set up yet.';return}pendingCode=c;gm.textContent='Opening…';
+  const {data:{session}}=await sb.auth.getSession();if(session){await enterPending();return}
+  const {error}=await sb.auth.signInAnonymously();if(error){pendingCode='';gm.textContent=/disabled|not enabled|anonymous/i.test(error.message)?'Visiting without an account is turned off on this site. Please create an account.':'Could not open: '+authErr(error)}};
+async function enterPending(){if(!pendingCode||!signed)return;const c=pendingCode;pendingCode='';
+  const {data,error}=await sb.rpc('join_library',{code:c});if(error){toast(/own code/i.test(error.message)?'That is your own code.':/not allowed/i.test(error.message)?'The owner has not allowed you to open this library.':'No library has that code.');location.hash=guest?'shared':'library';return}
+  const L=Array.isArray(data)?data[0]:data;location.hash='shared';scheduleRefresh();openShared(L.owner_id)}
+function applyGuest(u){guest=!!u?.is_anonymous;document.body.classList.toggle('guest',guest)}
+$('#gs-form')?.addEventListener('submit',async e=>{e.preventDefault();const em=$('#gs-email').value.trim(),pw=$('#gs-pass').value;if(!em||pw.length<8){$('#gs-msg').textContent='Enter an email and a password of at least 8 characters.';return}
+  const {error}=await sb.auth.updateUser({email:em,password:pw});$('#gs-msg').textContent=error?authErr(error):'Check your email to confirm it. After that you can sign in with this email and password on any device.'});
+/* default policy in Settings */
+$('#pol-save')?.addEventListener('click',async()=>{const v={};$$('#pol-set [name]').forEach(i=>v[i.name]=i.value.trim());try{await updProfile({late_policy:readPolicy(v)});toast('Default policy saved')}catch(err){toast('Could not save: '+err.message)}});
+function renderPolicySettings(){const el=$('#pol-set');if(el&&!el.contains(document.activeElement))el.innerHTML=policyFields(lib?.latePolicy)}
+
+document.addEventListener('click',e=>{const c=e.target.closest('[data-chat-o]');if(c){e.preventDefault();openChat(c.dataset.chatO,c.dataset.chatM)}});
+function polLend(){const el=$('#l-pol');if(el&&!el.querySelector('.polbox')&&lib)el.innerHTML=policyFields()}
 /* sharing */
 $('#copycode').onclick=async()=>{try{await navigator.clipboard.writeText(lib?.code||'');toast('Code copied')}catch{toast('Your code is '+(lib?.code||''))}};
 $('#resetcode').onclick=async e=>{if(!lib)return;if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to confirm';return}delete e.target.dataset.sure;e.target.textContent='Make a new code';const {data:c,error}=await sb.rpc('reset_share_code');if(error){toast('Could not make a new code');return}await loadProfile();renderMeta();scheduleRefresh();toast('New code: '+c)};
