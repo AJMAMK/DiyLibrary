@@ -544,7 +544,7 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
       <div class="row"><button id="exportbtn">Copy CSV</button><button id="dlbtn">Download CSV</button></div>
       <h3 style="margin-top:20px">Import</h3>
       <p class="small mut">Paste a CSV with a header row. Libib exports work. Recognised columns include title, author, isbn, publisher, year, pages, description, tags, shelf, row, column, price.</p>
-      <textarea id="csvin" rows="4" placeholder="title,author,isbn…"></textarea>
+      <label class="small" style="display:block;margin-bottom:8px">Choose a CSV file <input type="file" id="csvfile" accept=".csv,text/csv,text/plain"></label><textarea id="csvin" rows="4" placeholder="…or paste CSV here: title,author,isbn…"></textarea>
       <div class="row" style="margin-top:8px"><button id="importbtn">Import books</button><span class="small mut" id="impmsg"></span></div>
     </div>
   </div>
@@ -1526,6 +1526,7 @@ const csvq=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+
 $('#exportbtn').onclick=async()=>{const t=[[...COLS,'folderName'].join(','),...books.map(b=>[...COLS.map(k=>csvq(k==='status'?ST[b.status]:b[k])),csvq(fname(b.folder))].join(','))].join('\n');
   try{await navigator.clipboard.writeText(t);toast(`Copied ${books.length} books as CSV`)}catch{$('#csvin').value=t;toast('Copy was blocked. The CSV is in the box below.')}};
 function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+$('#csvfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#csvin').value=(await f.text()).replace(/^\uFEFF/,'');$('#impmsg').textContent='File loaded. Press Import books.';e.target.value=''};
 $('#importbtn').onclick=async()=>{const rows=parseCSV($('#csvin').value),m=$('#impmsg');if(rows.length<2){m.textContent='Paste a CSV with a header row and at least one book.';return}
   const H=rows[0].map(h=>h.trim().toLowerCase());const ix=(...n)=>H.findIndex(h=>n.includes(h));
   const map={title:ix('title','name'),subtitle:ix('subtitle'),authors:ix('authors','author','creators','creator'),isbn:ix('isbn','isbn13','ean_isbn13','isbn10','upc_isbn10','barcode','ean'),publisher:ix('publisher'),year:ix('year','publish_date','published'),pages:ix('pages','length'),language:ix('language'),edition:ix('edition'),genre:ix('genre','group','category'),description:ix('description','summary'),tags:ix('tags'),notes:ix('notes'),shelf:ix('shelf'),row:ix('row'),col:ix('col','column'),price:ix('price','cost'),copies:ix('copies'),boughtOn:ix('boughton','purchase_date'),boughtAt:ix('boughtat','bought from'),borrowedBy:ix('borrowedby','borrowed by','lentto','lent to'),dueOn:ix('dueon','due'),reservedFor:ix('reservedfor','reserved for'),status:ix('status')};
