@@ -2689,6 +2689,44 @@ $('#tabbar')?.addEventListener('click',e=>{if(inApp&&e.target.closest('a,button'
 /* home-screen shortcut "Find a book by barcode" */
 if(new URLSearchParams(location.search).get('scan')==='1'){const go=()=>{if(signed){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>$('#qscan')?.click(),300)}else setTimeout(go,400)};setTimeout(go,600)}
 
+
+/* ===== Offline library (app version): keeps a copy of your library on this phone =====
+   Online: every time your books load, a copy is saved on the phone.
+   Offline: the app opens that copy so you can browse, search and see shelves.
+   Adding, editing, lending, syncing and messages wait until you are online. */
+let offline=false;
+const OFF_DB='diylib-offline',OFF_ST='snap';
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open(OFF_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(OFF_ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function snapPut(v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction(OFF_ST,'readwrite');t.objectStore(OFF_ST).put(v,'last');t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){console.warn('offline copy not saved',e)}}
+async function snapGet(){try{const d=await idb();return await new Promise(res=>{const t=d.transaction(OFF_ST,'readonly').objectStore(OFF_ST).get('last');t.onsuccess=()=>res(t.result||null);t.onerror=()=>res(null)})}catch{return null}}
+async function snapDel(){try{const d=await idb();d.transaction(OFF_ST,'readwrite').objectStore(OFF_ST).delete('last')}catch{}}
+/* save a copy after every successful load */
+{const _rf=refresh;refresh=async function(){await _rf();if(!offline&&me&&lib&&navigator.onLine)snapPut({t:Date.now(),me,meName,lib,books,folders,patrons,loans})}}
+/* signing out removes the copy from this phone */
+$('#signout')?.addEventListener('click',()=>snapDel(),true);
+/* banner */
+document.body.insertAdjacentHTML('afterbegin','<div id="offbar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"/></svg><span id="offtxt"></span></div>');
+async function enterOffline(){if(signed)return false;const s=await snapGet();if(!s||!s.books)return false;
+  offline=true;me=s.me;meName=s.meName||'';lib=s.lib;books=s.books||[];folders=s.folders||[];patrons=s.patrons||[];loans=s.loans||[];
+  signed=true;document.body.classList.add('offline');
+  const when=new Date(s.t);$('#offtxt').textContent=`Offline · your library as of ${when.toLocaleDateString()} ${when.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · changes need internet`;$('#offbar').hidden=false;
+  if(!location.hash||location.hash==='#signin')location.hash='library';
+  try{renderMeta()}catch{}try{renderAll()}catch(e){console.warn(e)}route();return true}
+/* block changes while offline, with a clear message */
+const offMsg=()=>toast('You’re offline. Connect to the internet to add or change things.');
+{const _sv=saveBook;saveBook=async function(d,id){if(offline){offMsg();throw new Error('offline')}return _sv(d,id)}}
+{const _db2=delBook;delBook=async function(id){if(offline){offMsg();return}return _db2(id)}}
+document.addEventListener('submit',e=>{if(offline&&!e.target.closest('#sform')){e.preventDefault();e.stopImmediatePropagation();offMsg()}},true);
+document.addEventListener('click',e=>{if(!offline)return;const t=e.target.closest('#l-go,#cnew,#pt-new,#importbtn,#livescan,#lblgo,[data-tool="dups"],[data-tool="fill"],#cselgo,#seledit,#selmove,#selloc,#ss-undo,#pdx-inv,.mv-send,#msend');if(t){e.preventDefault();e.stopImmediatePropagation();offMsg()}},true);
+/* start: offline right away when there is no connection, or when the server can't be reached */
+addEventListener('load',()=>{if(!navigator.onLine)setTimeout(()=>enterOffline(),300);else setTimeout(async()=>{if(signed)return;const s=await snapGet();if(!s)return;
+  try{await fetch(SUPABASE_URL+'/auth/v1/health',{headers:{apikey:SUPABASE_ANON_KEY},cache:'no-store'})}catch{enterOffline()}},5000)});
+{const _lp=loadProfile;loadProfile=async function(){try{return await _lp()}catch(e){if(await enterOffline())return false;throw e}}}
+/* back online: restart normally to sync */
+addEventListener('online',()=>{if(offline){toast('Back online. Syncing your library…');setTimeout(()=>location.reload(),800)}});
+addEventListener('offline',()=>{if(!offline&&signed){$('#offtxt').textContent='No internet. You can browse; changes will wait until you’re back online.';$('#offbar').hidden=false}});
+addEventListener('online',()=>{if(!offline)$('#offbar').hidden=true});
+
 route();
 }
 
@@ -3124,6 +3162,11 @@ html.app #td-install{display:none!important}
 #ptr i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri)}
 #ptr.ready i{border-color:var(--pri)}#ptr.spin{transform:translate(-50%,24px)!important}#ptr.spin i{animation:ptrs .7s linear infinite}
 @keyframes ptrs{to{transform:rotate(360deg)}}
+
+/* ===== offline banner (app version) ===== */
+#offbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:8px;background:#3a2c10;color:#ffd36b;font-size:13px;font-weight:700;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;line-height:1.3}
+#offbar[hidden]{display:none}#offbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+body.offline #livescan,body.offline #signout{opacity:.45}
 /* scan session */
 .ss{display:grid;grid-template-columns:minmax(0,1.5fr) auto auto;gap:14px;align-items:center;background:var(--sf);border:2px solid var(--line);border-radius:18px;padding:14px;margin:0 0 10px;max-width:900px}
 .ss.on{border-color:var(--pri);box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
@@ -3147,5 +3190,99 @@ html.app #td-install{display:none!important}
 .ss-b.new .cv{outline:3px solid #ff7a5c;outline-offset:2px}
 @media(max-width:700px){.ss{grid-template-columns:minmax(0,1fr) auto;gap:10px}.ss-main{grid-column:1/-1}.ss-loc input{width:64px}}
 </style>
+<style id="appdesign">/* ===== Phone app design (app.html only) ===== */
+html.app body{font-size:15px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.app h1{font-size:24px}html.app h2{font-size:20px}html.app h3{font-size:16px}
+html.app .main{padding:0 12px 96px!important}
+/* slim top bar */
+html.app .topbar{padding:max(env(safe-area-inset-top),6px) 12px 8px!important;gap:8px!important;flex-wrap:wrap}
+html.app .tright{gap:8px}
+html.app .lang{transform:scale(.82);transform-origin:right center}
+html.app .avatar{width:32px!important;height:32px!important;font-size:13px}
+html.app .sbar{min-height:42px!important;border-radius:12px!important}
+html.app #q{font-size:15px}
+html.app #q::placeholder{font-size:14px}
+/* Today: compact header card, 3-up tiles */
+html.app .hero{padding:16px!important;margin:10px 0 12px!important;border-radius:18px!important;gap:12px!important}
+html.app .hero h2{font-size:22px!important;margin:2px 0!important}
+html.app .hero .hk{font-size:11px}
+html.app .hero svg{max-height:56px}
+html.app .qa{gap:6px!important}
+html.app .qa>*{min-height:58px!important;padding:6px 2px!important;font-size:12px!important;border-radius:12px!important}
+html.app .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-bottom:12px!important}
+html.app .tile{padding:10px!important;border-radius:14px!important;min-height:0!important;text-align:center!important;align-items:center}
+html.app .tile b{font-size:22px!important}
+html.app .tile span{font-size:11.5px!important;line-height:1.25}
+/* cards */
+html.app .card{padding:14px!important;border-radius:16px!important}
+html.app .card h3,html.app .ch h3{font-size:16px!important;margin:0}
+html.app .ch{margin-bottom:8px}
+html.app .lblcard .lbl-art{display:none}
+html.app .lblcard p.small{font-size:13px}
+html.app .tdx{gap:12px!important}
+html.app .tdbtns{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html.app .tdbtns button{min-height:58px!important;padding:8px 10px!important}
+html.app .tdbtns small{font-size:11.5px}
+html.app .chgrid{gap:12px!important}
+/* Library: phone-style list rows */
+html.app .lhead{gap:8px!important;margin-top:8px}
+html.app .lbar{min-height:42px!important}
+html.app #hfold{font-size:16px!important}
+html.app .tbar select{min-height:38px}
+html.app .hstat{font-size:12.5px!important;margin:6px 0!important}
+html.app #bknote{padding:6px 10px!important;font-size:13px!important}
+html.app .lrows{background:var(--sf);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px}
+html.app .lrow{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:10px 12px!important;gap:12px!important;grid-template-columns:40px minmax(0,1fr) auto!important;align-items:center!important}
+html.app .lrows .lrow:last-child{border-bottom:0!important}
+html.app .lrow b{font-size:15px!important;line-height:1.25}
+html.app .lrow .small,html.app .lrow small{font-size:12.5px}
+html.app .az{font-size:13px}
+html.app .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px 10px!important}
+/* sign-in: short and simple */
+html.app #v-signin .shelf,html.app #v-signin .bhero>p:not(.eyebrow),html.app #v-signin .bfeat{display:none!important}
+html.app #v-signin .brand{padding:max(env(safe-area-inset-top),20px) 20px 22px!important;gap:12px!important}
+html.app #v-signin .bhero h1{font-size:30px!important;margin:0}
+html.app #v-signin .auth{padding:16px!important;align-items:start}
+html.app #v-signin .auth .card{padding:18px!important}
+/* dialogs open as bottom sheets */
+@media(max-width:700px){
+ html.app .dlg{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;margin:0!important;width:100%!important;max-width:none!important;max-height:88vh!important;overflow:auto!important;border-radius:20px 20px 0 0!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important;animation:sheetup .22s ease}
+}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+
+html.app .topbar{flex-wrap:nowrap!important;align-items:center!important;border-bottom:0!important}
+html.app .topbar .sbar{order:1;flex:1 1 auto!important;min-width:0;margin:0!important}
+html.app .topbar .tright{order:2;flex:none;display:flex;align-items:center;gap:4px!important;margin:0!important}
+html.app .topbar .libpill{display:none!important}
+html.app .lang{transform:none!important;padding:2px!important}
+html.app .lang button{min-height:30px!important;min-width:30px!important;padding:0 6px!important;font-size:12px!important}
+html.app .content{padding-top:4px}
+html.app .lhead{flex-wrap:wrap}
+html.app .tbar{display:flex!important;gap:6px!important;flex:1 1 100%;flex-wrap:nowrap!important}
+html.app .tbar>*{flex:1 1 0;min-width:0}
+html.app .tbar select{width:100%}
+
+html.app .sbar #q{flex:1 1 auto!important;min-width:70px!important;width:auto!important;padding-inline:4px!important}
+html.app .sbar .fbtn{flex:none!important;width:34px!important;min-width:34px!important;padding:0!important}
+html.app .sbar .sic{flex:none;margin-inline:10px 2px}
+html.app .sbar .go{display:none!important}
+
+/* calmer, less crowded */
+html.app .head p.mut{display:none!important}
+html.app .head{margin:6px 0 14px!important}
+html.app #qmic{display:none!important}
+html.app .hero-art{display:none!important}
+html.app .tile.zero{display:none!important}
+html.app .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin-bottom:18px!important}
+html.app .lblcard p.small{display:none!important}
+html.app .lrow .tb{display:none!important}
+html.app .lrow .small:empty{display:none}
+html.app .az{display:none!important}
+html.app h4.lt{font-size:13px!important;margin:14px 4px 6px!important;color:var(--mut,#888)}
+html.app .card{margin-bottom:14px!important}
+html.app .lrow{padding:12px 14px!important}
+</style>
+<script>{const q=document.getElementById('q');if(q)q.placeholder=document.documentElement.lang==='ar'?'ابحث':'Search';}</script>
+<script>{const mark=()=>document.querySelectorAll('.tile').forEach(t=>{const b=t.querySelector('b');t.classList.toggle('zero',!!b&&b.textContent.trim()==='0')});new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});mark();}</script>
 </body>
 </html>
