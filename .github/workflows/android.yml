@@ -48,8 +48,17 @@ jobs:
           cd android-app
 
           cat > settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          pluginManagement { repositories {
+            google()
+            maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+            mavenCentral()
+            gradlePluginPortal()
+          } }
+          dependencyResolutionManagement { repositories {
+            google()
+            maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+            mavenCentral()
+          } }
           rootProject.name = "DiyLibrary"
           include ':app'
           EOF
@@ -319,7 +328,12 @@ jobs:
           cd android-app
           if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > release.jks;
           else keytool -genkeypair -v -keystore release.jks -alias diylibrary -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=DiyLibrary"; fi
-          gradle assembleRelease -Pvc=${{ github.run_number }} --no-daemon --stacktrace
+          # try up to 3 times in case a download server is busy
+          for try in 1 2 3; do
+            if gradle assembleRelease -Pvc=${{ github.run_number }} --no-daemon; then break; fi
+            if [ "$try" = 3 ]; then echo "Build failed 3 times"; exit 1; fi
+            echo "Build attempt $try failed, waiting 60 seconds and trying again..."; sleep 60
+          done
           cp app/build/outputs/apk/release/app-release.apk ../DiyLibrary.apk
 
       - name: Publish the download link
