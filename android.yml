@@ -1,0 +1,322 @@
+# Builds the DiyLibrary Android app (APK) on GitHub's computers.
+# Download link after it finishes:
+#   https://github.com/<you>/<repo>/releases/latest/download/DiyLibrary.apk
+name: Build Android app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create the Android project
+        run: |
+          set -e
+          HOME_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/app.html"
+          echo "App opens: $HOME_URL"
+          P=app/src/main/java/io/github/diylibrary/app
+          mkdir -p android-app/$P android-app/app/src/main/assets android-app/app/src/main/res/mipmap-xxxhdpi android-app/app/src/main/res/values
+          cd android-app
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "DiyLibrary"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=false
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'io.github.diylibrary.app'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'io.github.diylibrary.app'
+              minSdk 24
+              targetSdk 34
+              versionCode((project.findProperty('vc') ?: '1') as Integer)
+              versionName "1.0." + (project.findProperty('vc') ?: '1')
+            }
+            signingConfigs {
+              release {
+                storeFile file('../release.jks')
+                storePassword System.getenv('KS_PASS')
+                keyAlias 'diylibrary'
+                keyPassword System.getenv('KS_PASS')
+              }
+            }
+            buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+            lint { abortOnError false; checkReleaseBuilds false }
+          }
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="app_name">DiyLibrary</string></resources>
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.CAMERA"/>
+            <uses-permission android:name="android.permission.VIBRATE"/>
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
+            <uses-feature android:name="android.hardware.camera" android:required="false"/>
+            <application
+              android:label="@string/app_name"
+              android:icon="@mipmap/ic_launcher"
+              android:roundIcon="@mipmap/ic_launcher"
+              android:allowBackup="true"
+              android:usesCleartextTraffic="false"
+              android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true"
+                android:launchMode="singleTask"
+                android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+                android:windowSoftInputMode="adjustResize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+          # Saves PDFs, CSVs and pictures the website makes into the phone's Downloads folder
+          cat > app/src/main/assets/patch.js <<'EOF'
+          (function(){
+            if (window.__dlPatch) return; window.__dlPatch = 1;
+            var orig = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function(){
+              var h = this.href || '';
+              if (this.hasAttribute('download') && (h.indexOf('blob:') === 0 || h.indexOf('data:') === 0)) {
+                var name = this.getAttribute('download') || 'file';
+                fetch(h).then(function(r){ return r.blob(); }).then(function(b){
+                  var fr = new FileReader();
+                  fr.onload = function(){ AndroidDL.save(name, b.type || 'application/octet-stream', String(fr.result).split(',')[1]); };
+                  fr.readAsDataURL(b);
+                });
+                return;
+              }
+              return orig.call(this);
+            };
+          })();
+          EOF
+
+          cat > $P/MainActivity.java <<'EOF'
+          package io.github.diylibrary.app;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+            static final String HOME = "__HOME__";
+            static final int FILE_REQ = 1, CAM_REQ = 2;
+            WebView web;
+            ValueCallback<Uri[]> fileCb;
+            PermissionRequest pendingPerm;
+            String patchJs = "";
+
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              getWindow().setStatusBarColor(Color.parseColor("#1d2b6b"));
+              getWindow().setNavigationBarColor(Color.parseColor("#1d2b6b"));
+              try (InputStream in = getAssets().open("patch.js")) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                patchJs = bo.toString("UTF-8");
+              } catch (Exception e) { }
+
+              web = new WebView(this);
+              setContentView(web);
+              WebSettings s = web.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              s.setUserAgentString(s.getUserAgentString() + " DiyLibraryApp");
+              web.addJavascriptInterface(new Bridge(), "AndroidDL");
+
+              web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  Uri u = r.getUrl();
+                  String host = Uri.parse(HOME).getHost();
+                  if ("https".equals(u.getScheme()) && host != null && host.equals(u.getHost())) return false;
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                  return true;
+                }
+                @Override public void onPageFinished(WebView v, String url) { v.evaluateJavascript(patchJs, null); }
+              });
+
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(final PermissionRequest req) {
+                  runOnUiThread(() -> {
+                    boolean cam = false;
+                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
+                    if (!cam) { req.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                      req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                      pendingPerm = req;
+                      requestPermissions(new String[]{Manifest.permission.CAMERA}, CAM_REQ);
+                    }
+                  });
+                }
+                @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                  if (fileCb != null) fileCb.onReceiveValue(null);
+                  fileCb = cb;
+                  try { startActivityForResult(p.createIntent(), FILE_REQ); }
+                  catch (Exception e) { fileCb = null; return false; }
+                  return true;
+                }
+              });
+
+              web.setDownloadListener((url, ua, cd, mime, len) -> {
+                if (url.startsWith("blob:") || url.startsWith("data:")) return;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { }
+              });
+
+              if (state != null) web.restoreState(state); else web.loadUrl(HOME);
+            }
+
+            @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+              if (code == CAM_REQ && pendingPerm != null) {
+                if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                else pendingPerm.deny();
+                pendingPerm = null;
+              }
+            }
+
+            @Override protected void onActivityResult(int code, int result, Intent data) {
+              if (code == FILE_REQ && fileCb != null) {
+                fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                fileCb = null;
+                return;
+              }
+              super.onActivityResult(code, result, data);
+            }
+
+            @Override public void onBackPressed() {
+              if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+            }
+
+            @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); if (web != null) web.saveState(out); }
+
+            class Bridge {
+              @JavascriptInterface public void save(final String name, final String mime, String b64) {
+                try {
+                  byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                  Uri saved = null;
+                  if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    saved = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    try (OutputStream os = getContentResolver().openOutputStream(saved)) { os.write(data); }
+                  } else {
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    dir.mkdirs();
+                    try (FileOutputStream os = new FileOutputStream(new File(dir, name))) { os.write(data); }
+                  }
+                  final Uri fu = saved;
+                  runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "Saved to Downloads: " + name, Toast.LENGTH_LONG).show();
+                    if (fu != null) {
+                      try {
+                        Intent view = new Intent(Intent.ACTION_VIEW);
+                        view.setDataAndType(fu, mime);
+                        view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(view, "Open " + name));
+                      } catch (Exception e) { }
+                    }
+                  });
+                } catch (Exception e) {
+                  runOnUiThread(() -> Toast.makeText(MainActivity.this, "Could not save " + name, Toast.LENGTH_LONG).show());
+                }
+              }
+            }
+          }
+          EOF
+          sed -i "s#__HOME__#${HOME_URL}#" $P/MainActivity.java
+
+          # App icon: uses icon-512.png / icon-192.png from the repository if present
+          if [ -f ../icon-512.png ]; then cp ../icon-512.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png;
+          elif [ -f ../icon-192.png ]; then cp ../icon-192.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png;
+          else sed -i '/android:icon=/d;/android:roundIcon=/d' app/src/main/AndroidManifest.xml; fi
+
+      - name: Build the APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD || 'diylibrary-app-key' }}
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -e
+          cd android-app
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > release.jks;
+          else keytool -genkeypair -v -keystore release.jks -alias diylibrary -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=DiyLibrary"; fi
+          gradle assembleRelease -Pvc=${{ github.run_number }} --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../DiyLibrary.apk
+
+      - name: Publish the download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag -y || true
+          gh release create android-latest DiyLibrary.apk --title "DiyLibrary Android app" --latest \
+            --notes "Download DiyLibrary.apk on your Android phone and open it to install. Build ${{ github.run_number }}."

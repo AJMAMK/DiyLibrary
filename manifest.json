@@ -1,0 +1,85 @@
+{
+  "id": "./app.html",
+  "name": "DiyLibrary",
+  "short_name": "DiyLibrary",
+  "description": "Your home library: scan books, organise folders and shelves, lend to patrons and track returns.",
+  "lang": "en",
+  "dir": "auto",
+  "start_url": "./app.html#today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d2b6b",
+  "theme_color": "#1d2b6b",
+  "categories": [
+    "books",
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add books",
+      "short_name": "Add",
+      "url": "./app.html#add",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Find a book by barcode",
+      "short_name": "Scan to find",
+      "url": "./app.html?scan=1#library",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Lending",
+      "short_name": "Lending",
+      "url": "./app.html#lending",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Shelf map",
+      "short_name": "Shelves",
+      "url": "./app.html#shelves",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
