@@ -2727,6 +2727,67 @@ addEventListener('online',()=>{if(offline){toast('Back online. Syncing your libr
 addEventListener('offline',()=>{if(!offline&&signed){$('#offtxt').textContent='No internet. You can browse; changes will wait until you’re back online.';$('#offbar').hidden=false}});
 addEventListener('online',()=>{if(!offline)$('#offbar').hidden=true});
 
+/* ===== shelf photos + non-book items ===== */
+{
+let SP=[],spFor=null,spBusy=false,spMissing=false;
+const spApp=typeof inApp!=='undefined'&&inApp;
+const spStore=(mode,fn)=>new Promise(res=>{try{const o=indexedDB.open('diylib-photos',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>res(null);o.onsuccess=()=>{const t=o.result.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>{res(r.result);o.result.close()};t.onerror=()=>res(null)}}catch{res(null)}});
+async function spLoad(){if(spBusy||!me||guest)return;spBusy=true;const who=me;
+  let data=null,err=true;try{({data,error:err}=await sb.from('shelf_photos').select('*').eq('owner',who).order('created_at'))}catch{}
+  if(who===me){if(!err){SP=data||[];spMissing=false;if(spApp)spStore('readwrite',s=>s.put(SP,who))}else if(spApp){SP=(await spStore('readonly',s=>s.get(who)))||[]}else SP=[];spFor=who}
+  spBusy=false;if(location.hash==='#shelves')renderShelves()}
+const spThumb=(p,label)=>`<button type="button" class="spx" data-sp="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc(p.photo)}" alt="${esc(p.name||'Photo')}">${label?`<small>${esc(label)}</small>`:''}</button>`;
+const spLabel=p=>[p.name||(p.kind==='shelf'?'Photo':'Item'),p.row_no&&'Row '+p.row_no].filter(Boolean).join(' · ');
+function spPaint(){const body=$('#sm-body');if(!body||!signed||guest)return;
+  if(spFor!==me){SP=[];spLoad();return}
+  body.querySelectorAll('.spwrap,.spx').forEach(e=>e.remove());
+  const q=$('#sm-q').value.trim().toLowerCase(),pick=$('#sm-shelf').value;
+  const L=SP.filter(p=>(!pick||p.shelf===pick)&&(!q||(p.name+' '+p.shelf).toLowerCase().includes(q)));
+  if(!L.length)return;
+  const done=new Set();
+  body.querySelectorAll('[data-shelfopt]').forEach(btn=>{const s=btn.dataset.shelfopt,mine=L.filter(p=>p.shelf===s);if(!mine.length)return;
+    const map=btn.closest('.shh'),bc=btn.closest('.bc'),box=map?map.nextElementSibling:(bc||btn.closest('.card'));if(!box)return;
+    const rest=mine.filter(p=>{if(p.kind!=='item'||!p.row_no)return true;let row=null;
+      if(bc)row=[...bc.querySelectorAll('.bc-row')].find(x=>x.dataset.r===p.row_no)?.querySelector('.bc-in');
+      else if(map)row=[...box.querySelectorAll('[data-rowopen]')].find(x=>x.dataset.row===p.row_no)?.closest('.srow2');
+      if(!row)return true;(bc?row:row.querySelector('[data-rowopen]')).insertAdjacentHTML(bc?'afterbegin':'afterend',spThumb(p));done.add(p.id);return false});
+    if(rest.length){const h=`<div class="spwrap${bc?' spbc':''}">${rest.map(p=>spThumb(p,spLabel(p))).join('')}</div>`;(map||box.firstElementChild).insertAdjacentHTML('afterend',h)}
+    rest.forEach(p=>done.add(p.id))});
+  const left=L.filter(p=>!done.has(p.id));if(!left.length)return;
+  body.querySelector('.empty')?.remove();
+  const groups=[...new Set(left.map(p=>p.shelf))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  body.insertAdjacentHTML('beforeend',groups.map(s=>`<div class="card spwrap" style="margin-top:14px;display:block"><h3>${s?'Shelf '+esc(s):'Photos not on a shelf'}</h3><div class="spwrap">${left.filter(p=>p.shelf===s).map(p=>spThumb(p,spLabel(p))).join('')}</div></div>`).join(''))}
+function spShrink(file){return createImageBitmap(file).then(bm=>{let max=900,q=.75,url;do{const k=Math.min(1,max/Math.max(bm.width,bm.height));const c=Object.assign(document.createElement('canvas'),{width:Math.round(bm.width*k),height:Math.round(bm.height*k)});const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);max=Math.round(max*.8);q-=.05}while(url.length>500000&&max>200);return url})}
+function spDialog(p){const d=$('#dlg');d.className='dlg sm';let photo=p?.photo||'';
+  const shs=[...new Set([...books.map(b=>String(b.shelf||'').trim()),...SP.map(x=>x.shelf)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  d.innerHTML=`<form id="spf"><h3>${p?'Edit photo':'Add a photo'}</h3>
+  <label class="fl">What is it?<select name="kind"><option value="item">An item on a shelf (not a book)</option><option value="shelf">A photo of the shelf or row</option></select></label>
+  <img id="spprev" alt="" ${photo?`src="${esc(photo)}"`:'hidden'}>
+  <label class="fl">${p?'Change the photo':'Photo'}<input type="file" id="spfile" accept="image/*"></label>
+  <label class="fl">Name<input name="name" maxlength="200" value="${esc(p?.name||'')}" placeholder="For example: blue vase"></label>
+  <label class="fl">Shelf<input name="shelf" maxlength="100" list="spshl" value="${esc(p?.shelf??$('#sm-shelf').value)}"></label><datalist id="spshl">${shs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <label class="fl">Row<input name="row" maxlength="40" inputmode="numeric" value="${esc(p?.row_no||'')}" placeholder="Optional"></label>
+  <div class="row" style="margin-top:16px;justify-content:flex-end">${p?'<button type="button" class="ghost danger" id="spdel" style="margin-inline-end:auto">Delete</button>':''}<button type="button" class="ghost" id="spx">Cancel</button><button class="pri" id="spsave">Save</button></div></form>`;
+  $('#ov').hidden=false;const f=$('#spf');f.elements.namedItem('kind').value=p?.kind||'item';
+  $('#spfile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{photo=await spShrink(file);const i=$('#spprev');i.src=photo;i.hidden=false}catch{toast('Could not read that picture')}};
+  $('#spx').onclick=closeDlg;
+  if(p)$('#spdel').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
+    const {error}=await sb.from('shelf_photos').delete().eq('id',p.id).eq('owner',me);if(error){toast('Could not delete');return}SP=SP.filter(x=>x.id!==p.id);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Deleted')};
+  f.onsubmit=async e=>{e.preventDefault();if(!photo){toast('Choose a photo first');return}const v=n=>f.elements.namedItem(n).value.trim();
+    const rec={kind:v('kind'),name:v('name'),shelf:v('shelf'),row_no:v('row'),photo,owner:me};$('#spsave').disabled=true;
+    let res;try{res=p?await sb.from('shelf_photos').update(rec).eq('id',p.id).eq('owner',me).select().single():await sb.from('shelf_photos').insert(rec).select().single()}catch(x){res={error:x}}
+    if(res.error){toast('Could not save. Check your internet and try again.');$('#spsave').disabled=false;return}
+    const i=SP.findIndex(x=>x.id===res.data.id);if(i>=0)SP[i]=res.data;else SP.push(res.data);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Photo saved')}}
+$('#sm-addrow').insertAdjacentHTML('beforebegin','<button type="button" class="sm" id="sp-add">📷 Add photo</button>');
+$('#sp-add').onclick=()=>spDialog();
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sp]');if(!t)return;const p=SP.find(x=>x.id===t.dataset.sp);if(p)spDialog(p)});
+document.head.insertAdjacentHTML('beforeend',`<style>.spwrap{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.spwrap .spx,.srow2 .spx,.bc-in .spx{padding:0!important;min-height:0!important;box-shadow:none!important;display:block!important}.spx{padding:0;border:0;background:none;cursor:pointer;width:84px;flex:none;text-align:center;color:inherit;font:inherit}.spx img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}.spx small{display:block;font-size:11px;line-height:1.3;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow2 .spx,.bc-in .spx{width:64px;align-self:flex-end}.srow2 .spx img,.bc-in .spx img{width:64px;height:80px;border-radius:6px}.spwrap.spbc{padding:0 10px;color:#fff}#spprev{display:block;max-width:100%;max-height:240px;margin:10px auto;border-radius:12px}#spprev[hidden]{display:none}</style>`);
+addEventListener('hashchange',()=>{if(location.hash==='#shelves'&&spFor===me&&navigator.onLine)spLoad()});
+$('#signout').addEventListener('click',()=>{SP=[];spFor=null;try{indexedDB.deleteDatabase('diylib-photos')}catch{}});
+{const _rs=renderShelves;renderShelves=function(){_rs.apply(this,arguments);spPaint()}}
+if(location.hash==='#shelves'&&me)renderShelves();
+}
+
 route();
 }
 
