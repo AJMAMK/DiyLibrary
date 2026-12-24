@@ -2672,7 +2672,7 @@ const spStore=(mode,fn)=>new Promise(res=>{try{const o=indexedDB.open('diylib-ph
 async function spLoad(){if(spBusy||!me||guest)return;spBusy=true;const who=me;
   let data=null,err=true;try{({data,error:err}=await sb.from('shelf_photos').select('*').eq('owner',who).order('created_at'))}catch{}
   if(who===me){if(!err){SP=data||[];spMissing=false;if(spApp)spStore('readwrite',s=>s.put(SP,who))}else if(spApp){SP=(await spStore('readonly',s=>s.get(who)))||[]}else SP=[];spFor=who}
-  spBusy=false;if(location.hash==='#shelves')renderShelves()}
+  spBusy=false;if(location.hash==='#shelves')renderShelves();if($('#q').value.trim())renderLib()}
 const spThumb=(p,label)=>`<button type="button" class="spx" data-sp="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc(p.photo)}" alt="${esc(p.name||'Photo')}">${label?`<small>${esc(label)}</small>`:''}</button>`;
 const spLabel=p=>[p.name||(p.kind==='shelf'?'Photo':'Item'),p.row_no&&'Row '+p.row_no].filter(Boolean).join(' · ');
 function spPaint(){const body=$('#sm-body');if(!body||!signed||guest)return;
@@ -2709,12 +2709,12 @@ function spDialog(p){const d=$('#dlg');d.className='dlg sm';let photo=p?.photo||
   $('#spfile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{photo=await spShrink(file);const i=$('#spprev');i.src=photo;i.hidden=false}catch{toast('Could not read that picture')}};
   $('#spx').onclick=closeDlg;
   if(p)$('#spdel').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
-    const {error}=await sb.from('shelf_photos').delete().eq('id',p.id).eq('owner',me);if(error){toast('Could not delete');return}SP=SP.filter(x=>x.id!==p.id);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Deleted')};
+    const {error}=await sb.from('shelf_photos').delete().eq('id',p.id).eq('owner',me);if(error){toast('Could not delete');return}SP=SP.filter(x=>x.id!==p.id);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();if($('#q').value.trim())renderLib();toast('Deleted')};
   f.onsubmit=async e=>{e.preventDefault();if(!photo){toast('Choose a photo first');return}const v=n=>f.elements.namedItem(n).value.trim();
     const rec={kind:v('kind'),name:v('name'),shelf:v('shelf'),row_no:v('row'),photo,owner:me};$('#spsave').disabled=true;
     let res;try{res=p?await sb.from('shelf_photos').update(rec).eq('id',p.id).eq('owner',me).select().single():await sb.from('shelf_photos').insert(rec).select().single()}catch(x){res={error:x}}
     if(res.error){toast('Could not save. Check your internet and try again.');$('#spsave').disabled=false;return}
-    const i=SP.findIndex(x=>x.id===res.data.id);if(i>=0)SP[i]=res.data;else SP.push(res.data);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Photo saved')}}
+    const i=SP.findIndex(x=>x.id===res.data.id);if(i>=0)SP[i]=res.data;else SP.push(res.data);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();if($('#q').value.trim())renderLib();toast('Photo saved')}}
 $('#sm-addrow').insertAdjacentHTML('beforebegin','<button type="button" class="sm" id="sp-add">📷 Add photo</button>');
 $('#sp-add').onclick=()=>spDialog();
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sp]');if(!t)return;const p=SP.find(x=>x.id===t.dataset.sp);if(p)spDialog(p)});
@@ -2722,6 +2722,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>.spwrap{display:flex;flex-w
 addEventListener('hashchange',()=>{if(location.hash==='#shelves'&&spFor===me&&navigator.onLine)spLoad()});
 $('#signout').addEventListener('click',()=>{SP=[];spFor=null;try{indexedDB.deleteDatabase('diylib-photos')}catch{}});
 {const _rs=renderShelves;renderShelves=function(){_rs.apply(this,arguments);spPaint()}}
+/* photo names in the top search */
+function spFind(){const q=$('#q').value.trim().toLowerCase(),box=$('#fres');if(!signed||guest||!q||!box)return;
+  if(spFor!==me){spLoad();return}
+  box.querySelectorAll('.spfr').forEach(e=>e.remove());
+  const L=SP.filter(p=>p.name.toLowerCase().includes(q));if(!L.length)return;
+  const n=box.querySelectorAll('.fr').length;box.querySelector('.empty')?.remove();
+  const total=books.filter(b=>passF(b)&&match(b,q)).length+L.length;
+  $('#rtitle').textContent=`${total} result${total===1?'':'s'} for “${$('#q').value.trim()}”`;
+  box.insertAdjacentHTML('afterbegin',L.slice(0,30).map(p=>`<button type="button" class="fr spfr" data-sp="${esc(p.id)}"><img src="${esc(p.photo)}" alt=""><div><h3 style="margin:0">${esc(p.name)}</h3><div class="mut small">${p.kind==='shelf'?'Shelf photo':'Item'}</div><div class="small">${esc([p.shelf&&'Shelf '+p.shelf,p.row_no&&'Row '+p.row_no].filter(Boolean).join(' · ')||'Not on a shelf')}</div></div></button>`).join(''))}
+document.head.insertAdjacentHTML('beforeend','<style>.spfr>img{width:64px;height:80px;object-fit:cover;border-radius:8px}</style>');
+{const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);spFind()}}
 if(location.hash==='#shelves'&&me)renderShelves();
 }
 
