@@ -2819,7 +2819,7 @@ $$('#addsrc .tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{
 {const _rf=resetForm;resetForm=function(){_rf.apply(this,arguments);itemMode(itab.classList.contains('on'))}}
 {const _eb=editBook;editBook=function(b){_eb.apply(this,arguments);itemMode(isItem(b))}}
 document.addEventListener('submit',e=>{if(e.target!==bf||!bf.classList.contains('itemmode'))return;const t=bf.elements.namedItem('tags');const L=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(!L.includes('item'))L.push('item');t.value=L.join(', ')},true);
-document.head.insertAdjacentHTML('beforeend','<style>#bf.itemmode label:has([name=subtitle],[name=authors],[name=publisher],[name=year],[name=pages],[name=language],[name=edition],[name=genre],[name=status],[name=rating]),#bf.itemmode .row:has(>#aifill),#addsrc.itemsrc :is(#ss,#ss-hint,#ss-recent){display:none!important}#bf.itemmode .col:first-child{display:flex;flex-direction:column}#bf.itemmode .col:first-child>.card:nth-child(2){order:-1}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#bf.itemmode label:has([name=subtitle],[name=authors],[name=publisher],[name=year],[name=pages],[name=language],[name=edition],[name=genre],[name=status],[name=rating]),#bf.itemmode .row:has(>#aifill),#addsrc.itemsrc #ss-hint{display:none!important}#bf.itemmode .col:first-child{display:flex;flex-direction:column}#bf.itemmode .col:first-child>.card:nth-child(2){order:-1}</style>');
 Object.assign(AR,{'Item (not a book)':'غرض (ليس كتابًا)','Add an item':'إضافة غرض','Save item':'حفظ الغرض','Item details':'تفاصيل الغرض','Name *':'الاسم *'});
 /* shelf map button is now only for pictures of the shelf itself */
 const sa=$('#sp-add');if(sa)sa.textContent='📷 Shelf photo';
@@ -2864,6 +2864,22 @@ $('#results').insertAdjacentHTML('beforebegin','<div class="seg" id="kindseg" ro
 $('#kindseg').onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;$$('#kindseg button').forEach(x=>x.classList.toggle('on',x===b));renderLib()};
 {const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);if(kind==='books'){$$('#fres .spfr').forEach(x=>x.remove());const n=books.filter(b=>passF(b)&&match(b,$('#q').value.trim().toLowerCase())).length;if($('#q').value.trim())$('#rtitle').textContent=`${n} result${n===1?'':'s'} for “${$('#q').value.trim()}”`}}}
 Object.assign(AR,{'All':'الكل','Books':'الكتب','Items':'الأغراض'});
+}
+
+/* ===== items count and read the same as books ===== */
+{
+const nItems=()=>books.filter(b=>tagsOf(b).includes('item')).length;
+const countText=()=>{const i=nItems(),b=books.length-i;return `${b} book${b===1?'':'s'} · ${i} item${i===1?'':'s'}`};
+const ar=()=>document.documentElement.lang==='ar';
+function fixCounts(){if(!nItems()||ar())return;
+  const h=$('#hstat');if(h)h.textContent=h.textContent.replace(/^\d+ books?(?= · \d+ borrowed)/,countText());
+  const root=$('#v-today .hero');if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode()))n.textContent=n.textContent.replace(/(^|\s)\d+ books?(?= ·)/,(m,s)=>s+countText())}
+{const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);fixCounts()}}
+{const _rt=renderToday;renderToday=function(){_rt.apply(this,arguments);fixCounts()}}
+const lc=$('.lblcard');if(lc){lc.querySelector('h3').textContent='Barcode labels for your books and items';lc.querySelector('p').textContent='A ready-to-print PDF: one sticker per book or item with its name, place and barcode. Scan a sticker with the barcode button in the search bar to open it.'}
+{const _lg=$('#lblgo').onclick;$('#lblgo').onclick=function(){_lg.apply(this,arguments);const o=$('#lb-w option[value="all"]');if(o)o.textContent=`Whole library: books and items (${books.length})`;const p=$('#lblf p.small');if(p)p.textContent='Anything with an ISBN or barcode keeps it. The rest get a library code starting with 29.'}}
+const sm=$('#ss small');if(sm)sm.textContent='Every new book or item goes to';
 }
 
 route();
