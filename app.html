@@ -1291,7 +1291,7 @@ const httpsImg=u=>String(u||'').replace(/^http:/,'https:').replace('&edge=curl',
 async function fromGoogle(by){const k=gKey();const q=by.isbn?'isbn:'+by.isbn:'intitle:'+by.title+(by.authors?'+inauthor:'+by.authors:'');
   let j;try{j=await getJSON('https://www.googleapis.com/books/v1/volumes?maxResults=3&printType=books&q='+encodeURIComponent(q)+(k?'&key='+encodeURIComponent(k):''))}
   catch(e){if(e.status===429||e.status===403)lookupNote=k?'Google Books refused the key (check it in Settings).':'Google Books is busy without an API key. Add a free key in Settings for better results.';return null}
-  const it=j.items?.[0];if(!it)return null;let v=it.volumeInfo||{};
+  const want=by.isbn?[by.isbn,isbn10of(by.isbn)].filter(Boolean):null;const it=want?j.items?.find(x=>(x.volumeInfo?.industryIdentifiers||[]).some(y=>want.includes(y.identifier))):j.items?.[0];if(!it)return null;let v=it.volumeInfo||{};
   try{const full=await getJSON('https://www.googleapis.com/books/v1/volumes/'+it.id+(k?'?key='+encodeURIComponent(k):''));if(full.volumeInfo)v={...v,...full.volumeInfo}}catch{}
   const il=v.imageLinks||{};
   return {title:v.title||'',subtitle:v.subtitle||'',authors:(v.authors||[]).join(', '),publisher:v.publisher||'',year:(v.publishedDate||'').slice(0,4),pages:v.pageCount?String(v.pageCount):'',language:langName(v.language),genre:(v.categories||[]).slice(0,3).join(', '),description:stripTags(v.description),
@@ -1299,7 +1299,7 @@ async function fromGoogle(by){const k=gKey();const q=by.isbn?'isbn:'+by.isbn:'in
     isbn:by.isbn||((v.industryIdentifiers||[]).find(x=>x.type==='ISBN_13')?.identifier||'')}}
 async function fromOpenLibrary(by){let d;
   try{const q=by.isbn?'isbn='+by.isbn:'title='+encodeURIComponent(by.title)+(by.authors?'&author='+encodeURIComponent(by.authors):'');
-    const j=await getJSON('https://openlibrary.org/search.json?limit=1&fields=key,title,subtitle,author_name,publisher,first_publish_year,publish_year,number_of_pages_median,subject,cover_i,language,isbn&'+q);d=j.docs?.[0]}catch{}
+    const j=await getJSON('https://openlibrary.org/search.json?limit=1&fields=key,title,subtitle,author_name,publisher,first_publish_year,publish_year,number_of_pages_median,subject,cover_i,language,isbn&'+q);d=j.docs?.[0];if(by.isbn&&d?.isbn&&!d.isbn.some(x=>x===by.isbn||x===isbn10of(by.isbn)))d=undefined}catch{}
   const o={};
   if(d){o.title=d.title||'';o.subtitle=d.subtitle||'';o.authors=(d.author_name||[]).slice(0,4).join(', ');o.publisher=(d.publisher||[])[0]||'';o.year=String((d.publish_year||[]).sort().pop()||d.first_publish_year||'');o.pages=d.number_of_pages_median?String(d.number_of_pages_median):'';o.genre=(d.subject||[]).slice(0,3).join(', ');if(d.cover_i)o.cover=`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`;if(!by.isbn&&d.isbn)o.isbn=(d.isbn.find(x=>x.length===13)||'');o.workKey=d.key}
   const isbn=by.isbn||o.isbn;
@@ -1317,7 +1317,7 @@ async function lookup(by){lookupNote='';
 /* cover <img> that falls back through alternatives and skips 1x1 placeholder images */
 window.__covNext=function(img){const a=(img.dataset.alt||'').split('|').filter(Boolean);if(a.length){img.src=a.shift();img.dataset.alt=a.join('|')}else{if(img.dataset.ck&&navigator.onLine!==false)covSet(img.dataset.ck,'');img.remove()}};
 window.__covLoad=function(img){if(img.naturalWidth<20||img.naturalHeight<20){window.__covNext(img);return}img.classList.add('ok');const ck=img.dataset.ck;if(ck){const u=img.currentSrc||img.src;if(!COVC[ck]||COVC[ck][0]!==u)covSet(ck,u);covKeep(img.dataset.bid,u)}};
-async function handleCode(raw){const {code,isbn}=normIsbn(raw);if(code.length<6){note('That doesn\'t look like a barcode. Check the number and try again.','warn');return}
+let hcSeq=0;async function handleCode(raw){const mySeq=++hcSeq;const {code,isbn}=normIsbn(raw);if(code.length<6){note('That doesn\'t look like a barcode. Check the number and try again.','warn');return}
   resetForm();showForm();fill({isbn:code,status:'owned',copies:1});
   const dup=books.find(b=>b.isbn===code);
   const pre=dup?`You already have <b>${esc(dup.title)}</b> (${esc(locStr(dup)||'no location')}). Saving adds it again — or raise its copies instead.<br>`:'';
@@ -1325,6 +1325,7 @@ async function handleCode(raw){const {code,isbn}=normIsbn(raw);if(code.length<6)
   if(!sample){note(pre+`ISBN <b>${esc(code)}</b> read. Type the title and details, then save.`,dup?'warn':'');$('[name=title]').focus();return}
   note(pre+`ISBN <b>${esc(code)}</b> read. Fetching title, author, description and more…`);
   const info=await lookup({isbn:code});
+  if(mySeq!==hcSeq)return;
   if(info){fill(info,true);if(info.cover&&!coverData){coverData=info.cover;showCov()}note(pre+`<b>${esc(info.title)}</b> by ${esc(info.authors||'unknown author')} — details${info.description?', description':''}${info.cover?' and cover':''} filled in below.${lookupNote?' '+esc(lookupNote):''} Check them, add the shelf, row, column and price, then save.`,dup?'warn':'good')}
   else{note(pre+`ISBN <b>${esc(code)}</b> read, but the book couldn't be identified${lookupNote?' ('+esc(lookupNote)+')':''}. Type the title, then press “Fill missing details automatically”.`,'warn');$('[name=title]').focus()}}
 $('#aifill').onclick=async()=>{const E=$('#bf').elements;const t=E.title.value.trim(),i=normIsbn(E.isbn.value);
@@ -1354,16 +1355,17 @@ let camLast='',camLastT=0,camN=0;
 function camHit(t){if(!t)return;try{navigator.vibrate?.(60)}catch{}
   if($('#camkeep')?.checked){const now=Date.now();if(t===camLast&&now-camLastT<4000)return;camLast=t;camLastT=now;camN++;queue.push({raw:t});drainQ();const c=$('#camcount');c.hidden=false;c.textContent=`${camN} scanned · last ${t}`;toast('Added '+t);return}
   stopCam();handleCode(t)}
+let sureT='',sureAt=0;function camSure(t){const ok=t===sureT&&Date.now()-sureAt<2000;sureT=t;sureAt=Date.now();return ok}
 async function nativeScan(){if(!('BarcodeDetector' in window))return false;let fm=[];try{fm=await BarcodeDetector.getSupportedFormats()}catch{}if(!fm.includes('ean_13'))return false;
-  const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e'].filter(f=>fm.includes(f))});
+  const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a'].filter(f=>fm.includes(f))});
   camStream=await navigator.mediaDevices.getUserMedia(CAM);const v=$('#camv');v.srcObject=camStream;await v.play();
-  const id=++camLoop;const tick=async()=>{if(id!==camLoop)return;try{if(v.readyState>=2){const r=await det.detect(v);if(id!==camLoop)return;if(r[0]?.rawValue){camHit(r[0].rawValue);if(!$('#camkeep')?.checked)return}}}catch{}requestAnimationFrame(tick)};tick();return true}
-$('#livescan').onclick=async()=>{$('#camov').hidden=false;camN=0;camLast='';$('#camcount').hidden=true;
+  const id=++camLoop;const tick=async()=>{if(id!==camLoop)return;try{if(v.readyState>=2){const r=await det.detect(v);if(id!==camLoop)return;if(r[0]?.rawValue&&camSure(r[0].rawValue)){camHit(r[0].rawValue);if(!$('#camkeep')?.checked)return}}}catch{}requestAnimationFrame(tick)};tick();return true}
+$('#livescan').onclick=async()=>{sureT='';$('#camov').hidden=false;camN=0;camLast='';$('#camcount').hidden=true;
   try{if(await nativeScan())return}catch(e){stopCam();if(e?.name==='NotAllowedError'){note('Camera access was blocked. Allow the camera for this site in your browser settings, or use Take photo instead.','warn');return}$('#camov').hidden=false}
   if(!window.ZXing){stopCam();toast('The scanner is still loading. Try again in a moment.');return}
-  const F=ZXing.BarcodeFormat,H=new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]],[ZXing.DecodeHintType.TRY_HARDER,true]]);
+  const F=ZXing.BarcodeFormat,H=new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A]],[ZXing.DecodeHintType.TRY_HARDER,true]]);
   camReader=new ZXing.BrowserMultiFormatReader(H,60);
-  try{await camReader.decodeFromConstraints(CAM,$('#camv'),res=>{if(res)camHit(res.getText())})}
+  try{await camReader.decodeFromConstraints(CAM,$('#camv'),res=>{if(res&&camSure(res.getText()))camHit(res.getText())})}
   catch(e){stopCam();note('Could not open the camera. Allow camera access in your browser, or use Take photo instead.','warn')}};
 $('#camx').onclick=stopCam;$('#camov').onclick=e=>{if(e.target.id==='camov')stopCam()};
 /* scanner */
@@ -2806,7 +2808,7 @@ const tabs=$('#addsrc .tabs');tabs.insertAdjacentHTML('beforeend','<button type=
 const itab=$('#it-tab'),bf=$('#bf');
 const word=(el,t)=>{if(!el)return;const n=[...el.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=t};
 function itemMode(on){bf.classList.toggle('itemmode',on);$('#addsrc').classList.toggle('itemsrc',on);const E=bf.elements;
-  word(E.namedItem('title').closest('label'),on?'Name *':'Title *');
+  word(E.namedItem('title').closest('label'),on?'Name *':'Title *');word(E.namedItem('isbn').closest('label'),on?'Barcode (scan it, or leave empty)':'ISBN / barcode');
   const h=bf.querySelectorAll('.card h4');word(h[0],on?'Item details':'Book details');word(h[1],on?'Notes and photo':'Notes and cover');
   word($('#coverin').closest('.row').previousElementSibling,on?'Photo':'Cover photo');
   word($('#coverin').closest('.filebtn'),on?'Take photo':'Take cover photo');
@@ -2817,10 +2819,51 @@ $$('#addsrc .tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{
 {const _rf=resetForm;resetForm=function(){_rf.apply(this,arguments);itemMode(itab.classList.contains('on'))}}
 {const _eb=editBook;editBook=function(b){_eb.apply(this,arguments);itemMode(isItem(b))}}
 document.addEventListener('submit',e=>{if(e.target!==bf||!bf.classList.contains('itemmode'))return;const t=bf.elements.namedItem('tags');const L=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(!L.includes('item'))L.push('item');t.value=L.join(', ')},true);
-document.head.insertAdjacentHTML('beforeend','<style>#bf.itemmode label:has([name=subtitle],[name=authors],[name=isbn],[name=publisher],[name=year],[name=pages],[name=language],[name=edition],[name=genre],[name=status],[name=rating]),#bf.itemmode .row:has(>#aifill),#addsrc.itemsrc :is(#ss,#ss-hint,#ss-recent){display:none!important}#bf.itemmode .col:first-child{display:flex;flex-direction:column}#bf.itemmode .col:first-child>.card:nth-child(2){order:-1}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#bf.itemmode label:has([name=subtitle],[name=authors],[name=publisher],[name=year],[name=pages],[name=language],[name=edition],[name=genre],[name=status],[name=rating]),#bf.itemmode .row:has(>#aifill),#addsrc.itemsrc :is(#ss,#ss-hint,#ss-recent){display:none!important}#bf.itemmode .col:first-child{display:flex;flex-direction:column}#bf.itemmode .col:first-child>.card:nth-child(2){order:-1}</style>');
 Object.assign(AR,{'Item (not a book)':'غرض (ليس كتابًا)','Add an item':'إضافة غرض','Save item':'حفظ الغرض','Item details':'تفاصيل الغرض','Name *':'الاسم *'});
 /* shelf map button is now only for pictures of the shelf itself */
 const sa=$('#sp-add');if(sa)sa.textContent='📷 Shelf photo';
+}
+
+/* ===== scanner button + All / Books / Items ===== */
+{
+/* one button: waits for a handheld scanner, camera still available */
+function scanDlg(){const d=$('#dlg');d.className='dlg sm';
+  d.innerHTML=`<form id="hsf"><h3>Scan a barcode or ISBN</h3><p class="mut small">Scan now with your scanner. A book or item you own opens straight away.</p>
+  <input id="hsin" autocomplete="off" inputmode="numeric" placeholder="Waiting for the scan…">
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" class="ghost" id="hscam" style="margin-inline-end:auto">Use camera</button><button type="button" class="ghost" id="hsx">Cancel</button><button class="pri">Find</button></div></form>`;
+  $('#ov').hidden=false;const i=$('#hsin');i.focus();let t=null;
+  const go=()=>{clearTimeout(t);const v=scanClean(i.value);if(v.replace(/\D/g,'').length<6){toast('Scan again, that code is too short');i.value='';return}closeDlg();scanFound(v)};
+  $('#hsf').onsubmit=e=>{e.preventDefault();go()};
+  /* some scanners do not send Enter: wait for the typing to stop */
+  let first=0;i.oninput=()=>{clearTimeout(t);if(i.value.length===1)first=Date.now();if(i.value.length>=8&&Date.now()-first<600)t=setTimeout(()=>{if(i.isConnected)go()},500)};
+  $('#hsx').onclick=()=>{clearTimeout(t);closeDlg()};
+  $('#hscam').onclick=()=>{clearTimeout(t);closeDlg();camMode='find';$('#camov').classList.add('findmode');$('#livescan').onclick()}}
+const scanClean=v=>String(v).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).trim();
+async function scanFound(raw){const L=findByCode(raw),code=normIsbn(raw).code;
+  if(L.length===1){openBook(L[0]);toast('Found: '+L[0].title);return}
+  if(L.length>1){$('#q').value=code;location.hash='library';renderLib();toast(L.length+' copies share this barcode');return}
+  const d=$('#dlg');d.className='dlg sm';
+  d.innerHTML=`<h3>New! You don’t have this one</h3><p class="mut small">Barcode ${esc(code)}</p><p id="scnew">${normIsbn(raw).isbn?'Looking up the title…':'This is not a book ISBN.'}</p><p>Do you want to add it?</p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="scno" style="margin-inline-end:auto">No</button><button type="button" id="scit">Add as item</button><button type="button" class="pri" id="scbk">Add as book</button></div>`;
+  $('#ov').hidden=false;const tag=$('#scnew');
+  $('#scno').onclick=closeDlg;
+  $('#scbk').onclick=()=>{closeDlg();resetForm();location.hash='add';setTimeout(()=>{$('#addsrc [data-tab="manual"]').click();handleCode(code)},150)};
+  $('#scit').onclick=()=>{closeDlg();resetForm();location.hash='add';setTimeout(()=>{$('#it-tab').click();$('#bf').elements.namedItem('isbn').value=code;$('#bf').elements.namedItem('title').focus()},150)};
+  if(normIsbn(raw).isbn){let info=null;try{info=await lookup({isbn:code})}catch{}
+    if(tag.isConnected)tag.innerHTML=info?`<b>${esc(info.title)}</b><br><span class="mut">${esc(info.authors||'')}</span>`:'The title could not be found online. You can type it yourself.'}}
+$('#qscan').onclick=()=>{if(signed&&!guest)scanDlg()};
+/* camera: accept a code only when it is read the same way twice */
+/* items can carry a barcode too */
+$('#bf').elements.namedItem('isbn').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+
+/* All / Books / Items */
+let kind='all';
+$('#results').insertAdjacentHTML('beforebegin','<div class="seg" id="kindseg" role="group" aria-label="Show" style="margin:8px 0"><button type="button" data-kind="all" class="on">All</button><button type="button" data-kind="books">Books</button><button type="button" data-kind="items">Items</button></div>');
+{const _pf=passF;passF=function(b){if(kind!=='all'&&tagsOf(b).includes('item')!==(kind==='items'))return false;return _pf(b)}}
+$('#kindseg').onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;$$('#kindseg button').forEach(x=>x.classList.toggle('on',x===b));renderLib()};
+{const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);if(kind==='books'){$$('#fres .spfr').forEach(x=>x.remove());const n=books.filter(b=>passF(b)&&match(b,$('#q').value.trim().toLowerCase())).length;if($('#q').value.trim())$('#rtitle').textContent=`${n} result${n===1?'':'s'} for “${$('#q').value.trim()}”`}}}
+Object.assign(AR,{'All':'الكل','Books':'الكتب','Items':'الأغراض'});
 }
 
 route();
