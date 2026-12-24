@@ -991,7 +991,7 @@ function passF(b){if(fold==='none'?fname(b.folder):fold!=='all'&&b.folder!==fold
   if(F.pmin!==''&&!(+b.price>=+F.pmin))return false;if(F.pmax!==''&&!(b.price!==''&&b.price!=null&&+b.price<=+F.pmax))return false;return true}
 const metaOf=b=>[b.isbn&&'ISBN '+b.isbn,locStr(b),b.year,b.publisher].filter(Boolean).join(' · ');
 function bookHTML(list,ro){if(!list.length)return '';const fn=b=>ro?(shFolders.find(f=>f.id===b.folder)?.name||''):fname(b.folder);
-  if(view==='list')return `<div class="lrows">${list.map(b=>`<button class="lrow" data-id="${esc(b.id)}" data-ro="${ro?1:''}">${cover(b,44)}<div><div><span class="tb">Book</span>${fn(b)?`<span class="tb">${esc(fn(b))}</span>`:''}</div><b>${esc(b.title||'Untitled')}</b><div class="au mut small">${esc(b.authors)}</div><div class="meta">${esc(metaOf(b))}</div></div><div class="lpills">${pills(b)}</div></button>`).join('')}</div>`;
+  if(view==='list')return `<div class="lrows">${list.map(b=>`<button class="lrow" data-id="${esc(b.id)}" data-ro="${ro?1:''}">${cover(b,44)}<div><div><span class="tb">${tagsOf(b).includes('item')?'Item':'Book'}</span>${fn(b)?`<span class="tb">${esc(fn(b))}</span>`:''}</div><b>${esc(b.title||'Untitled')}</b><div class="au mut small">${esc(b.authors)}</div><div class="meta">${esc(metaOf(b))}</div></div><div class="lpills">${pills(b)}</div></button>`).join('')}</div>`;
   if(view==='wall')return `<div class="wall">${list.map(b=>`<button class="wb" data-id="${esc(b.id)}" data-ro="${ro?1:''}" title="${esc((b.title||'Untitled')+(b.authors?' · '+b.authors:''))}" aria-label="${esc(b.title||'Untitled')}">${cover(b)}</button>`).join('')}</div>`;
   if(view==='summary')return `<div class="srows">${list.map(b=>`<button class="srow" data-id="${esc(b.id)}" data-ro="${ro?1:''}">${cover(b,96)}<div><b>${esc(b.title||'Untitled')}</b><div class="mut">${esc(b.authors)}</div><div class="meta">${esc(metaOf(b))}</div>${b.description?`<p class="sdesc">${esc(b.description)}</p>`:''}<div class="pl">${pills(b)}</div></div></button>`).join('')}</div>`;
   return `<div class="grid">${list.map(b=>`<button class="bk" data-id="${esc(b.id)}" data-ro="${ro?1:''}">${cover(b)}<div class="nm">${esc(b.title||'Untitled')}</div><div class="au">${esc(b.authors)}</div><div class="pl">${b.shelf||b.row||b.col?`<span class="pill">${esc([b.shelf&&'S'+b.shelf,b.row&&'R'+b.row,b.col&&'C'+b.col].filter(Boolean).join(' · '))}</span>`:''}${pills(b)}</div></button>`).join('')}</div>`}
@@ -1273,7 +1273,7 @@ $('#bf').onsubmit=async e=>{e.preventDefault();const o0=editing&&books.find(b=>b
   const old=editing&&books.find(b=>b.id===editing);d.added=old?.added||Date.now();if(coverData)d.cover=coverData;
   $('#savebtn').disabled=true;try{await saveBook(d,editing||undefined);toast(old?'Changes saved':`Saved “${d.title}”`);resetForm();if(old)location.hash='library'}catch{toast('Could not save. Try again.')}$('#savebtn').disabled=false};
 const showCov=()=>{let pv=$('#covprev');if(!pv){pv=Object.assign(document.createElement('img'),{id:'covprev',className:'covprev',alt:''});pv.setAttribute('onerror','__covNext(this)');pv.setAttribute('onload','__covLoad(this)');$('#covstat').before(pv)}pv.hidden=!coverData;if(coverData){const i=$('#bf').elements.isbn.value;pv.dataset.alt=coverAlts(i).filter(x=>x!==coverData).join('|');pv.src=coverData}};
-$('#coverin').onchange=$('#coverin2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bm=await createImageBitmap(f);const w=220,h=Math.round(bm.height*w/bm.width);const c=Object.assign(document.createElement('canvas'),{width:w,height:h});c.getContext('2d').drawImage(bm,0,0,w,h);coverData=c.toDataURL('image/jpeg',.6);showCov();$('#covstat').textContent=' Cover ready, it will show on the book.'}catch{$('#covstat').textContent='Could not read that picture'}};
+$('#coverin').onchange=$('#coverin2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bm=await createImageBitmap(f);const w=$('#bf').classList.contains('itemmode')?480:220,h=Math.round(bm.height*w/bm.width);const c=Object.assign(document.createElement('canvas'),{width:w,height:h});c.getContext('2d').drawImage(bm,0,0,w,h);coverData=c.toDataURL('image/jpeg',.6);showCov();$('#covstat').textContent=' Cover ready, it will show on the book.'}catch{$('#covstat').textContent='Could not read that picture'}};
 
 /* automatic details */
 const SHAPE='{"found":true,"title":"","subtitle":"","authors":"comma separated","publisher":"","year":"","pages":"","language":"","edition":"","genre":"","description":"2-3 sentence summary of what the book is about, written in your own words"}';
@@ -2735,7 +2735,7 @@ const spStore=(mode,fn)=>new Promise(res=>{try{const o=indexedDB.open('diylib-ph
 async function spLoad(){if(spBusy||!me||guest)return;spBusy=true;const who=me;
   let data=null,err=true;try{({data,error:err}=await sb.from('shelf_photos').select('*').eq('owner',who).order('created_at'))}catch{}
   if(who===me){if(!err){SP=data||[];spMissing=false;if(spApp)spStore('readwrite',s=>s.put(SP,who))}else if(spApp){SP=(await spStore('readonly',s=>s.get(who)))||[]}else SP=[];spFor=who}
-  spBusy=false;if(location.hash==='#shelves')renderShelves()}
+  spBusy=false;if(location.hash==='#shelves')renderShelves();if($('#q').value.trim())renderLib()}
 const spThumb=(p,label)=>`<button type="button" class="spx" data-sp="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc(p.photo)}" alt="${esc(p.name||'Photo')}">${label?`<small>${esc(label)}</small>`:''}</button>`;
 const spLabel=p=>[p.name||(p.kind==='shelf'?'Photo':'Item'),p.row_no&&'Row '+p.row_no].filter(Boolean).join(' · ');
 function spPaint(){const body=$('#sm-body');if(!body||!signed||guest)return;
@@ -2761,23 +2761,23 @@ function spShrink(file){return createImageBitmap(file).then(bm=>{let max=900,q=.
 function spDialog(p){const d=$('#dlg');d.className='dlg sm';let photo=p?.photo||'';
   const shs=[...new Set([...books.map(b=>String(b.shelf||'').trim()),...SP.map(x=>x.shelf)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   d.innerHTML=`<form id="spf"><h3>${p?'Edit photo':'Add a photo'}</h3>
-  <label class="fl">What is it?<select name="kind"><option value="item">An item on a shelf (not a book)</option><option value="shelf">A photo of the shelf or row</option></select></label>
+  <label class="fl">What is it?<select name="kind">${p?.kind==='item'?'<option value="item">An item on a shelf</option>':''}<option value="shelf">A photo of the shelf or row</option></select></label>
   <img id="spprev" alt="" ${photo?`src="${esc(photo)}"`:'hidden'}>
   <label class="fl">${p?'Change the photo':'Photo'}<input type="file" id="spfile" accept="image/*"></label>
   <label class="fl">Name<input name="name" maxlength="200" value="${esc(p?.name||'')}" placeholder="For example: blue vase"></label>
   <label class="fl">Shelf<input name="shelf" maxlength="100" list="spshl" value="${esc(p?.shelf??$('#sm-shelf').value)}"></label><datalist id="spshl">${shs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <label class="fl">Row<input name="row" maxlength="40" inputmode="numeric" value="${esc(p?.row_no||'')}" placeholder="Optional"></label>
   <div class="row" style="margin-top:16px;justify-content:flex-end">${p?'<button type="button" class="ghost danger" id="spdel" style="margin-inline-end:auto">Delete</button>':''}<button type="button" class="ghost" id="spx">Cancel</button><button class="pri" id="spsave">Save</button></div></form>`;
-  $('#ov').hidden=false;const f=$('#spf');f.elements.namedItem('kind').value=p?.kind||'item';
+  $('#ov').hidden=false;const f=$('#spf');f.elements.namedItem('kind').value=p?.kind||'shelf';
   $('#spfile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{photo=await spShrink(file);const i=$('#spprev');i.src=photo;i.hidden=false}catch{toast('Could not read that picture')}};
   $('#spx').onclick=closeDlg;
   if(p)$('#spdel').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
-    const {error}=await sb.from('shelf_photos').delete().eq('id',p.id).eq('owner',me);if(error){toast('Could not delete');return}SP=SP.filter(x=>x.id!==p.id);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Deleted')};
+    const {error}=await sb.from('shelf_photos').delete().eq('id',p.id).eq('owner',me);if(error){toast('Could not delete');return}SP=SP.filter(x=>x.id!==p.id);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();if($('#q').value.trim())renderLib();toast('Deleted')};
   f.onsubmit=async e=>{e.preventDefault();if(!photo){toast('Choose a photo first');return}const v=n=>f.elements.namedItem(n).value.trim();
     const rec={kind:v('kind'),name:v('name'),shelf:v('shelf'),row_no:v('row'),photo,owner:me};$('#spsave').disabled=true;
     let res;try{res=p?await sb.from('shelf_photos').update(rec).eq('id',p.id).eq('owner',me).select().single():await sb.from('shelf_photos').insert(rec).select().single()}catch(x){res={error:x}}
     if(res.error){toast('Could not save. Check your internet and try again.');$('#spsave').disabled=false;return}
-    const i=SP.findIndex(x=>x.id===res.data.id);if(i>=0)SP[i]=res.data;else SP.push(res.data);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();toast('Photo saved')}}
+    const i=SP.findIndex(x=>x.id===res.data.id);if(i>=0)SP[i]=res.data;else SP.push(res.data);if(spApp)spStore('readwrite',s=>s.put(SP,me));closeDlg();renderShelves();if($('#q').value.trim())renderLib();toast('Photo saved')}}
 $('#sm-addrow').insertAdjacentHTML('beforebegin','<button type="button" class="sm" id="sp-add">📷 Add photo</button>');
 $('#sp-add').onclick=()=>spDialog();
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sp]');if(!t)return;const p=SP.find(x=>x.id===t.dataset.sp);if(p)spDialog(p)});
@@ -2785,7 +2785,42 @@ document.head.insertAdjacentHTML('beforeend',`<style>.spwrap{display:flex;flex-w
 addEventListener('hashchange',()=>{if(location.hash==='#shelves'&&spFor===me&&navigator.onLine)spLoad()});
 $('#signout').addEventListener('click',()=>{SP=[];spFor=null;try{indexedDB.deleteDatabase('diylib-photos')}catch{}});
 {const _rs=renderShelves;renderShelves=function(){_rs.apply(this,arguments);spPaint()}}
+/* photo names in the top search */
+function spFind(){const q=$('#q').value.trim().toLowerCase(),box=$('#fres');if(!signed||guest||!q||!box)return;
+  if(spFor!==me){spLoad();return}
+  box.querySelectorAll('.spfr').forEach(e=>e.remove());
+  const L=SP.filter(p=>p.name.toLowerCase().includes(q));if(!L.length)return;
+  const n=box.querySelectorAll('.fr').length;box.querySelector('.empty')?.remove();
+  const total=books.filter(b=>passF(b)&&match(b,q)).length+L.length;
+  $('#rtitle').textContent=`${total} result${total===1?'':'s'} for “${$('#q').value.trim()}”`;
+  box.insertAdjacentHTML('afterbegin',L.slice(0,30).map(p=>`<button type="button" class="fr spfr" data-sp="${esc(p.id)}"><img src="${esc(p.photo)}" alt=""><div><h3 style="margin:0">${esc(p.name)}</h3><div class="mut small">${p.kind==='shelf'?'Shelf photo':'Item'}</div><div class="small">${esc([p.shelf&&'Shelf '+p.shelf,p.row_no&&'Row '+p.row_no].filter(Boolean).join(' · ')||'Not on a shelf')}</div></div></button>`).join(''))}
+document.head.insertAdjacentHTML('beforeend','<style>.spfr>img{width:64px;height:80px;object-fit:cover;border-radius:8px}</style>');
+{const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);spFind()}}
 if(location.hash==='#shelves'&&me)renderShelves();
+}
+
+/* ===== items that are not books: added on the Add page, kept like books ===== */
+{
+const isItem=b=>tagsOf(b).includes('item');
+const tabs=$('#addsrc .tabs');tabs.insertAdjacentHTML('beforeend','<button type="button" id="it-tab">Item (not a book)</button>');
+const itab=$('#it-tab'),bf=$('#bf');
+const word=(el,t)=>{if(!el)return;const n=[...el.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=t};
+function itemMode(on){bf.classList.toggle('itemmode',on);$('#addsrc').classList.toggle('itemsrc',on);const E=bf.elements;
+  word(E.namedItem('title').closest('label'),on?'Name *':'Title *');
+  const h=bf.querySelectorAll('.card h4');word(h[0],on?'Item details':'Book details');word(h[1],on?'Notes and photo':'Notes and cover');
+  word($('#coverin').closest('.row').previousElementSibling,on?'Photo':'Cover photo');
+  word($('#coverin').closest('.filebtn'),on?'Take photo':'Take cover photo');
+  if(on||!editing){$('#add-title').textContent=on?(editing?'Edit item':'Add an item'):(editing?$('#add-title').textContent:'Add a book');$('#savebtn').textContent=on?(editing?'Save changes':'Save item'):(editing?$('#savebtn').textContent:'Save book')}
+  if(!editing)$('#add-sub').textContent=on?'Take a photo, give it a name and choose where it lives.':'Scan a barcode and every detail is filled in for you, or type it yourself.'}
+itab.addEventListener('click',()=>{curTab='manual';$$('#addsrc .tabs button').forEach(x=>x.classList.toggle('on',x===itab));$$('#addsrc .pane').forEach(p=>p.hidden=true);itemMode(true);showForm();note('');bf.elements.namedItem('title').focus()});
+$$('#addsrc .tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{itab.classList.remove('on');itemMode(false)}));
+{const _rf=resetForm;resetForm=function(){_rf.apply(this,arguments);itemMode(itab.classList.contains('on'))}}
+{const _eb=editBook;editBook=function(b){_eb.apply(this,arguments);itemMode(isItem(b))}}
+document.addEventListener('submit',e=>{if(e.target!==bf||!bf.classList.contains('itemmode'))return;const t=bf.elements.namedItem('tags');const L=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(!L.includes('item'))L.push('item');t.value=L.join(', ')},true);
+document.head.insertAdjacentHTML('beforeend','<style>#bf.itemmode label:has([name=subtitle],[name=authors],[name=isbn],[name=publisher],[name=year],[name=pages],[name=language],[name=edition],[name=genre],[name=status],[name=rating]),#bf.itemmode .row:has(>#aifill),#addsrc.itemsrc :is(#ss,#ss-hint,#ss-recent){display:none!important}#bf.itemmode .col:first-child{display:flex;flex-direction:column}#bf.itemmode .col:first-child>.card:nth-child(2){order:-1}</style>');
+Object.assign(AR,{'Item (not a book)':'غرض (ليس كتابًا)','Add an item':'إضافة غرض','Save item':'حفظ الغرض','Item details':'تفاصيل الغرض','Name *':'الاسم *'});
+/* shelf map button is now only for pictures of the shelf itself */
+const sa=$('#sp-add');if(sa)sa.textContent='📷 Shelf photo';
 }
 
 route();
