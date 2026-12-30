@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html data-build="2026-12-30 22:20" lang="en">
+<html data-build="2026-12-31 01:30" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d2b6b">
+<link rel="manifest" href="windows.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DIY Library">
@@ -140,7 +141,7 @@ try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token/.test(k))){document.
 <main class="main">
 <header class="topbar">
     <form class="sbar" id="sform" role="search">
-      <svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Start searching… title, author, ISBN or description" aria-label="Find a book" autocomplete="off">
+      <svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Search everything… name, place, person or barcode" aria-label="Search everything" autocomplete="off">
       <button type="button" class="fbtn" id="fbtn" aria-expanded="false" aria-label="Filters" title="Filters"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><i id="fcount" hidden></i></button>
       <button class="go" tabindex="-1">Search</button>
       <div class="fpop" id="fpop" hidden>
@@ -463,7 +464,7 @@ mark{background:#fde68a;color:#121833;border-radius:3px;padding:0 2px}
         <div class="card"><h4>Notes and cover</h4>
           <label>Notes<textarea name="notes" rows="3"></textarea></label>
           <div class="pzw"><div class="pz" id="pz"><img id="covprev" class="covprev" alt="" hidden onerror="__covNext(this)" onload="__covLoad(this)"><span class="pzt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg><b>Add a photo</b><span class="small mut pzh">Click here, drop a picture, or press Ctrl+V</span></span><input type="file" accept="image/*" id="coverin2" aria-label="Choose a photo"></div>
-          <span class="btn filebtn pzcam">Take photo<input type="file" accept="image/*" capture="environment" id="coverin" aria-label="Take photo"></span><span class="small mut" id="covstat"></span></div>
+          <div class="phb"><span class="btn filebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input type="file" accept="image/*" capture="environment" id="coverin" aria-label="Take photo"></span><span class="btn filebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Upload<input type="file" accept="image/*" id="coverin3" aria-label="Upload a photo"></span></div><span class="small mut" id="covstat"></span></div>
         </div>
       </div>
       <div class="col">
@@ -722,6 +723,7 @@ table.dense td,table.dense th{padding:7px 10px;font-size:13.5px}td.acts{white-sp
   <a href="#lending"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Lending</span><i class="nb" id="nb-l2" hidden></i></a>
   <a href="#account"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></a>
 </nav>
+<div id="shot" hidden role="dialog" aria-label="Camera"></div>
 <div id="desk" hidden role="dialog" aria-label="Scan desk"></div>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -844,12 +846,20 @@ const newId=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-1
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):s||''};
 const money=v=>{if(v===''||v==null||isNaN(+v))return '';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:lib?.currency||'KWD'}).format(+v)}catch{return (+v).toFixed(2)+' '+(lib?.currency||'')}};
-const locStr=b=>[b.shelf&&'Shelf '+b.shelf,b.row&&'Row '+b.row,b.col&&'Column '+b.col].filter(Boolean).join(' · ');
+const locStr=b=>[!b._ro&&boxOf(b)&&'Box: '+boxOf(b).name+(boxOf(b).room?' ('+boxOf(b).room+')':''),b.shelf&&'Shelf '+b.shelf,b.row&&'Row '+b.row,b.col&&'Column '+b.col].filter(Boolean).join(' · ');
 const overdue=b=>b.borrowedBy&&b.dueOn&&b.dueOn<today();
 const OFF='off-shelf'; /* saved as a tag so every device sees it; never shown as a normal tag */
 const tagsAll=b=>String(b.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
 const tagsOf=b=>tagsAll(b).filter(t=>t.toLowerCase()!==OFF);
 const isOff=b=>!b.borrowedBy&&tagsAll(b).some(t=>t.toLowerCase()===OFF);
+/* ===== tracking: where a thing is now, since when, its box, warranty ===== */
+let TR=new Map(),BX=[],trackOK=null;
+const tr=b=>TR.get(b.id)||{};
+const placeOf=b=>isOff(b)?tr(b).place||'':'';
+const boxOf=b=>{const k=TR.size&&tr(b).box_id;return k?BX.find(x=>x.id===k):null};
+const outDays=b=>{const s=isOff(b)&&tr(b).out_since;return s?Math.max(0,Math.floor((Date.now()-Date.parse(s))/864e5)):null};
+const daysTxt=n=>n===null?'':n===0?'today':n===1?'1 day':n+' days';
+const offHTML=b=>`<span class="pill off"><span>Out of shelf</span>${placeOf(b)?' · '+esc(placeOf(b)):''}</span>`;
 const tagsWithout=b=>tagsOf(b).join(', ');
 const norm=b=>{if(b.lentTo&&!b.borrowedBy)b.borrowedBy=b.lentTo;if(!ST[b.status])b.status='owned';return b};
 const fname=id=>folders.find(f=>f.id===id)?.name||'';
@@ -861,13 +871,13 @@ function normIsbn(raw){let d=String(raw||'').toUpperCase().replace(/[^0-9X]/g,''
 
 /* routing */
 function route(){const h=location.hash.slice(1)||'today';
-  let v=h;if(!signed&&h!=='guide')v='signin';if(!['signin','today','shelves','library','collections','lending','add','mine','messages','shared','guide','account'].includes(v))v='today';
+  let v=h;if(!signed&&h!=='guide')v='signin';if(!['signin','today','shelves','boxes','library','collections','lending','add','mine','messages','shared','guide','account'].includes(v))v='today';
   $('#app').hidden=!signed;
   if(v==='guide'&&!signed){document.body.appendChild($('#v-guide'));$('#v-guide').classList.add('solo')}else if($('#v-guide').parentElement===document.body){$('.main').insertBefore($('#v-guide'),$('#v-account'));$('#v-guide').classList.remove('solo')}
   $$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
   $$('.side nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#gback').setAttribute('href',signed?'#library':'#signin');$('#gback').hidden=signed;
-  if(guest&&['today','shelves','library','collections','lending','add'].includes(v)){location.hash='shared';return}
+  if(guest&&['today','shelves','boxes','library','collections','lending','add'].includes(v)){location.hash='shared';return}
   $$('#tabbar a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v||(v==='collections'&&a.getAttribute('href')==='#library')||(['mine','messages','shared','guide'].includes(v)&&a.getAttribute('href')==='#account')));
   if(v==='today')renderToday();if(v==='shelves')renderShelves();
   if(v==='add'&&!editing&&curTab==='manual')showForm();
@@ -886,25 +896,125 @@ $('#t-in').onclick=()=>setTab('in');$('#t-up').onclick=()=>setTab('up');
 $('#u-cur').innerHTML=$('#a-cur').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
 const endBoot=()=>document.documentElement.classList.remove('boot');
 const siMsg=(m,bad)=>{if(m)endBoot();$('#si-msg').textContent=m||'';$('#si-msg').style.color=bad?'var(--acc)':''};
-const mapProfile=p=>({latePolicy:p.late_policy||{type:'none'},name:p.library_name||'My library',displayName:p.display_name||'',currency:p.currency||'KWD',code:p.share_code||'',blocked:Array.isArray(p.blocked)?p.blocked:[]});
+/* an email is never shown as a name; it is only in Settings */
+let meEmail='';const pub=n=>String(n||'').includes('@')?'':String(n||'');
+const mapProfile=p=>({latePolicy:p.late_policy||{type:'none'},name:p.library_name||'My library',displayName:pub(p.display_name),currency:p.currency||'KWD',code:p.share_code||'',blocked:Array.isArray(p.blocked)?p.blocked:[]});
 async function loadProfile(){let {data,error}=await sb.from('profiles').select('*').eq('id',me).maybeSingle();
   if(!data&&!error){const m=(await sb.auth.getUser()).data.user?.user_metadata||{};await sb.from('profiles').insert({id:me,display_name:m.display_name||meName,library_name:m.library_name||'My library',currency:m.currency||'KWD',share_code:code6()});({data}=await sb.from('profiles').select('*').eq('id',me).maybeSingle())}
   if(data)lib=mapProfile(data);return !!data}
 async function updProfile(patch){const {error}=await sb.from('profiles').update(patch).eq('id',me);if(error)throw error;await loadProfile();renderMeta()}
+/* ===== the library on this device =====
+   Every table is mirrored here. Without internet the whole app reads and writes this copy, and each change waits in a list.
+   When the internet is back the list is sent to the account in the same order, then the person is told. */
+const LOCAL=(()=>{
+const PK={books:'id',book_private:'book_id',folders:'id',patrons:'id',loans:'id',borrow_requests:'id',profiles:'id',shelf_photos:'id',dl_boxes:'id',dl_track:'book_id',dl_events:'id',dl_receipts:'id',library_members:'*'};
+const FILL={books:()=>({added_at:now()}),folders:()=>({created_at:now()}),patrons:()=>({created_at:now()}),loans:()=>({created_at:now()}),dl_boxes:()=>({created_at:now()}),shelf_photos:()=>({created_at:now()})};
+const EMPTY={loans:{returned_on:null,due_on:null,fee_type:'none',fee_amount:null,fee_paid:0,fee_waived:false,fee_note:'',policy_note:'',request_id:null},dl_track:{place:'',out_since:null,box_id:null,warranty_until:null,last_seen:null},dl_boxes:{room:'',note:''}};
+const now=()=>new Date().toISOString();
+let raw=null,uid='',M=null,box=[],gone={},db=null,loading=null,net=navigator.onLine,busy=false,sending=null,ok=true,signin=false,lastOk='';
+const pkOf=(t,r)=>PK[t]==='*'?r.owner+'~'+r.member:String(r[PK[t]]);
+const isNet=(e,s)=>!!e&&(!e.code||/^(20|23)$/.test(String(e.code))&&/abort|timeout/i.test(e.name||e.message||''))&&(s===0||s>=500||s===undefined||/fetch|network|load failed|abort|time/i.test(e.message||''));
+const isAuth=(e,s)=>!!e&&(/^PGRST30[1-3]$/.test(e.code||'')||s===401);
+const missing=e=>/^(42P01|PGRST205)$/.test(e?.code||'');
+const say=()=>document.dispatchEvent(new Event('dl-sync'));
+const bc='BroadcastChannel' in window?new BroadcastChannel('dl-local'):null;
+const open=()=>new Promise((res,rej)=>{const o=indexedDB.open('diylib-local',1);o.onupgradeneeded=()=>{const d=o.result;d.createObjectStore('rows');d.createObjectStore('box',{keyPath:'n',autoIncrement:true});d.createObjectStore('meta')};o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
+const tx=(mode,f)=>new Promise((res,rej)=>{let out;const t=db.transaction(['rows','box','meta'],mode);t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('storage'));out=f(t)});
+const all=(st,range)=>new Promise((res,rej)=>{const r=st.getAll(range);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const span=u=>IDBKeyRange.bound([u],[u,[]]);
+async function load(u){if(!ok)return false;if(uid===u&&M)return true;if(loading)await loading;if(uid===u&&M)return true;
+  loading=(async()=>{try{db=db||await open();const t=db.transaction(['rows','box','meta']);const ks=new Promise((r,j)=>{const q=t.objectStore('rows').getAllKeys(span(u));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});const[k,v,b,g]=await Promise.all([ks,all(t.objectStore('rows'),span(u)),all(t.objectStore('box')),all(t.objectStore('meta'),IDBKeyRange.only('gone~'+u))]);
+      const m={};for(const x in PK)m[x]=new Map();k.forEach((key,i)=>m[key[1]]?.set(key[2],v[i]));M=m;uid=u;box=b.filter(x=>x.u===u);gone=g[0]||{};try{navigator.storage?.persist?.()}catch{}}catch(e){ok=false;console.warn('no local copy',e)}})();
+  await loading;loading=null;say();return ok}
+const local=()=>!net||box.some(o=>!o.bad)||busy;
+/* write changed rows, removed rows and waiting changes in one step: all or nothing */
+async function commit(t,put,del,ops){await tx('readwrite',x=>{const R=x.objectStore('rows');put.forEach(r=>R.put(r,[uid,t,pkOf(t,r)]));del.forEach(([a,k])=>R.delete([uid,a,k]));const B=x.objectStore('box');(ops||[]).forEach(o=>{if(o.n){B.put(o);return}const q=B.add(o);q.onsuccess=()=>{o.n=q.result}})});
+  put.forEach(r=>M[t].set(pkOf(t,r),r));del.forEach(([a,k])=>M[a].delete(k))}
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null)||String(a??'')===String(b??'')&&(a===null||a===undefined)===(b===null||b===undefined);
+const hit=(r,F)=>F.every(([o,k,v])=>o==='eq'?String(r[k]??'')===String(v??'')&&(r[k]!==undefined):o==='neq'?String(r[k]??'')!==String(v):o==='in'?v.map(String).includes(String(r[k])):o==='is'?(r[k]??null)===v:true);
+const foreign=q=>q.f.some(([o,k,v])=>o==='eq'&&k==='owner'&&v!==me)||q.op!=='select'&&q.t==='borrow_requests'&&[].concat(q.pay||[]).some(r=>r.owner&&r.owner!==me);
+function run(q,T){let b=(T||raw).from(q.t);if(q.op==='select')b=b.select(q.sel);else if(q.op==='delete')b=b.delete();else if(q.op==='update')b=b.update(q.pay);else b=b[q.op](q.pay,...(q.opt?[q.opt]:[]));
+  for(const[o,k,v]of q.f)b=b[o](k,v);if(q.op!=='select'&&q.back)b=b.select(q.back===true?undefined:q.back);if(q.ord)b=b.order(...q.ord);if(q.lim)b=b.limit(q.lim);if(q.one)b=b[q.one]();return b}
+function read(q){
+  /* never seen on this device: say so, an empty library would be wrong */
+  if((q.t==='books'||q.t==='profiles')&&!gone['had~'+q.t]&&!M[q.t].size)return{data:null,error:{message:'Failed to fetch',code:''},status:0};if(gone[q.t])return{data:null,error:{code:'PGRST205',message:'schema cache'},status:404};let L=[...M[q.t].values()].filter(r=>hit(r,q.f));if(q.ord){const[k,o]=q.ord,d=o?.ascending===false?-1:1;L.sort((a,b)=>d*String(a[k]??'').localeCompare(String(b[k]??'')))}if(q.lim)L=L.slice(0,q.lim);L=L.map(r=>({...r}));return{data:q.one?L[0]||null:L,error:null,status:200}}
+async function absorb(q,data){if(q.sel!=='*'&&q.sel!==undefined)return;const L=q.one?(data?[data]:[]):data||[],t=q.t,keep=new Set(),put=[];for(const r of L){const k=pkOf(t,r);keep.add(k);const o=M[t].get(k);if(!o||JSON.stringify(o)!==JSON.stringify(r))put.push(r)}
+  const del=q.lim?[]:[...M[t]].filter(([k,r])=>!keep.has(k)&&hit(r,q.f)).map(([k])=>[t,k]);if(put.length||del.length)await commit(t,put,del)}
+const lone=(t,r)=>{const o={...EMPTY[t],...r};for(const k in FILL[t]?.()||{})if(!o[k])o[k]=FILL[t]()[k];return o};
+const ids=q=>{if(!['insert','upsert'].includes(q.op))return;const f=r=>PK[q.t]==='id'&&!r.id?{...r,id:newId()}:r;q.pay=Array.isArray(q.pay)?q.pay.map(f):f(q.pay)};
+/* what a write does to the copy on this device; returns the rows, and what must be sent */
+function effect(q){const t=q.t,put=[],del=[],ops=[],W=(o)=>ops.push({u:uid,t,at:Date.now(),...o});let back=[];
+  if(q.op==='insert'||q.op==='upsert'){const fresh=[];for(const r of [].concat(q.pay)){const k=pkOf(t,r),old=M[t].get(k);if(old){if(q.opt?.ignoreDuplicates){back.push(old);continue}const d={};for(const c in r)if(!same(old[c],r[c]))d[c]=r[c];const nr={...old,...r};put.push(nr);back.push(nr);if(Object.keys(d).length)W({op:'update',pay:d,k:[k]})}
+      else{const nr=lone(t,r),s={...r};for(const c in FILL[t]?.()||{})s[c]=nr[c];put.push(nr);back.push(nr);fresh.push(s)}}if(fresh.length)W({op:'upsert',pay:fresh,k:fresh.map(r=>pkOf(t,r))})}
+  else{const L=[...M[t].values()].filter(r=>hit(r,q.f));back=L;const free=t==='borrow_requests';
+    if(q.op==='update'){for(const r of L)put.push({...r,...q.pay});back=put;if(L.length||free)W(free?{op:'update',pay:q.pay,f:q.f}:{op:'update',pay:q.pay,k:L.map(r=>pkOf(t,r))})}
+    else{for(const r of L)del.push([t,pkOf(t,r)]);if(t==='books'){const K=new Set(del.map(x=>x[1]));for(const a of['book_private','dl_track','dl_events','dl_receipts'])for(const[k,r]of M[a])if(K.has(String(r.book_id)))del.push([a,k])}
+      if(L.length||free)W(free?{op:'delete',f:q.f}:{op:'delete',k:L.map(r=>pkOf(t,r))})}}
+  return{put,del,ops,back}}
+const LINK={folders:[['books','folder_id']],patrons:[['book_private','patron_id'],['loans','patron_id']],dl_boxes:[['dl_track','box_id']]};
+const NAME={books:r=>r?.title,folders:r=>r?.name,patrons:r=>r?.name,dl_boxes:r=>r?.name};
+async function stay(q){if(gone[q.t])return{data:null,error:{code:'PGRST205',message:'schema cache'},status:404};const E=effect(q);
+  for(const o of E.ops){const k=o.k?.[0],bf=q.f.find(x=>x[1]==='book_id');o.root=q.t==='borrow_requests'&&bf?'books~'+bf[2]:['book_private','dl_track'].includes(q.t)?'books~'+k:['loans','dl_events','dl_receipts'].includes(q.t)?'books~'+([].concat(q.pay||[])[0]?.book_id||M[q.t].get(k)?.book_id||k):q.t+'~'+k;const[a,b]=o.root.split('~');o.name=String((a===q.t&&[].concat(q.pay||[])[0]&&NAME[a]?.([].concat(q.pay)[0]))||NAME[a]?.(M[a]?.get(b))||'')||(a==='profiles'?'Settings':'Change')}
+  /* the same thing changed twice in a row is sent once */
+  if(E.ops.length===1){const o=E.ops[0],l=box.at(-1);if(l&&!l.bad&&l!==sending&&l.op==='update'&&o.op==='update'&&l.t===o.t&&o.k&&JSON.stringify(l.k)===JSON.stringify(o.k)){l.pay={...l.pay,...o.pay};E.ops=[l]}}
+  try{await commit(q.t,E.put,E.del,E.ops);if(q.op==='delete')for(const[a,c]of LINK[q.t]||[]){const K=new Set(E.del.map(x=>x[1])),L=[...M[a].values()].filter(r=>K.has(String(r[c])));if(L.length)await commit(a,L.map(r=>({...r,[c]:null})),[])}}catch(e){return{data:null,error:{message:'This device could not save the change. Free some space and try again.',code:'LOCAL'},status:507}}
+  for(const o of E.ops)if(!box.includes(o))box.push(o);bc?.postMessage({u:uid});say();later();const L=E.back.map(r=>({...r}));return{data:q.back?(q.one?L[0]||null:L):null,error:null,status:200}}
+async function exec(q){if(!PK[q.t]||!me||foreign(q)||!(await load(me)))return run(q);if(q.op!=='select')ids(q);
+  if(q.op==='select'){if(local())return read(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
+    if(isNet(r.error,r.status)||isAuth(r.error,r.status)){if(isNet(r.error,r.status))setNet(false);return read(q)}
+    if(missing(r.error)&&!gone[q.t]){gone[q.t]=1;tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}
+    if(!r.error){if(gone[q.t]){delete gone[q.t];tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}if(uid===me){if(local())return read(q);try{await absorb(q,r.data);if(q.t==='books'&&!gone['had~books']){gone['had~books']=1;tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}}catch(e){console.warn(e)}}}return r}
+  if(q.t==='library_members')return run(q);
+  if(local())return stay(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
+  if(isNet(r.error,r.status)||isAuth(r.error,r.status)){if(isNet(r.error,r.status))setNet(false);return stay(q)}
+  if(!r.error&&uid===me){try{const E=effect(q);await commit(q.t,E.put,E.del)}catch(e){console.warn(e)}}return r}
+function from(t){const q={t,op:'select',sel:undefined,f:[],back:false};const o={select(s){if(q.op==='select')q.sel=s;else q.back=s||true;return o},insert(p,x){q.op='insert';q.pay=p;q.opt=x;return o},upsert(p,x){q.op='upsert';q.pay=p;q.opt=x;return o},update(p){q.op='update';q.pay=p;return o},delete(){q.op='delete';return o},order(...a){q.ord=a;return o},limit(n){q.lim=n;return o},single(){q.one='single';return o},maybeSingle(){q.one='maybeSingle';return o},then(a,b){return exec(q).then(a,b)},catch(b){return exec(q).catch(b)},finally(f){return exec(q).finally(f)}};
+  for(const k of['eq','neq','in','is'])o[k]=(a,b)=>{q.f.push([k,a,b]);return o};o.or=s=>{q.f.push(['or',s]);return o};return o}
+function setNet(v){if(net===v)return;net=v;say();if(!v){later();scheduleRefresh()}}
+/* ----- sending ----- */
+let T=null;const later=()=>{clearTimeout(T);if(!net||box.some(o=>!o.bad))T=setTimeout(flush,navigator.onLine?(net?300:15000):30000)};
+const reach=async()=>{if(!navigator.onLine)return false;try{const r=await fetch(SUPABASE_URL+'/auth/v1/health',{headers:{apikey:SUPABASE_ANON_KEY},cache:'no-store',signal:AbortSignal.timeout?.(8000)});return r.status<500}catch{return false}};
+const isBad=r=>r.error&&!isNet(r.error,r.status)&&!isAuth(r.error,r.status);
+async function send(o){const t=o.t,k=PK[t];if(o.op==='upsert')return raw.from(t).upsert(o.pay,{onConflict:k});let b=o.op==='update'?raw.from(t).update(o.pay):raw.from(t).delete();if(o.f)for(const[a,c,v]of o.f)b=b[a](c,v);else b=b.in(k,o.k);return b}
+async function flush(){if(busy||!me||!ok)return;if(uid!==me&&!(await load(me)))return;if(net&&!box.some(o=>!o.bad))return;if(!(await reach())){setNet(false);later();return}
+  const go=async lock=>{if(!lock){later();return}busy=true;let done=[],stop=false;say();
+    try{const F=(await tx('readonly',x=>all(x.objectStore('box')))) ;const L=(await F).filter(x=>x.u===uid);box=L.map(x=>box.find(y=>y.n===x.n)||x)}catch{}
+    const roots=new Set();
+    if(box.some(o=>!o.bad)){let s=null;try{s=(await raw.auth.getSession()).data.session}catch{}if(!s){signin=!localStorage.length||!Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k));stop=true}else signin=false}
+    const was=uid;
+    while(!stop){const o=box.find(x=>!x.bad);if(!o||uid!==was)break;sending=o;let r;try{r=await send(o)}catch(e){r={error:{message:String(e?.message||e)},status:0}}sending=null;
+      if(r.error&&!isBad(r)){stop=true;break}
+      if(r.error){o.bad=r.error.message||'refused';await tx('readwrite',x=>x.objectStore('box').put(o)).catch(()=>{});say();continue}
+      box=box.filter(x=>x!==o);await tx('readwrite',x=>x.objectStore('box').delete(o.n)).catch(()=>{});roots.add(o.root);done.push(o);say()}
+    busy=false;sending=null;const left=box.some(o=>!o.bad);if(!left){const w=!net;net=true;if(w||done.length){lastOk=now();try{localStorage.setItem('dl_synced',lastOk)}catch{}bc?.postMessage({u:uid});await refresh()}}
+    say();if(done.length&&!left)document.dispatchEvent(new CustomEvent('dl-synced',{detail:{n:roots.size,bad:box.length}}));if(left||!net)later()};
+  if(navigator.locks)await navigator.locks.request('dl-sync',{ifAvailable:true},go);else await go(true)}
+addEventListener('online',()=>{setTimeout(flush,400);setTimeout(flush,4000)});addEventListener('offline',()=>setNet(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!net||box.length))flush()});
+/* another window of the library changed something */
+bc&&(bc.onmessage=async e=>{if(e.data?.u!==uid||busy)return;const u=uid;M=null;uid='';if(await load(u)){later();scheduleRefresh()}});
+return{wrap(r){raw=r;const s=Object.create(r);s.from=from;return s},flush,load,isLocal:local,goLocal:()=>setNet(false),reach,
+  info:()=>({net,busy,signin,wait:[...new Map(box.filter(o=>!o.bad).map(o=>[o.root,o.name])).values()],bad:box.filter(o=>o.bad),last:lastOk||(()=>{try{return localStorage.getItem('dl_synced')||''}catch{return ''}})()}),
+  retry:async()=>{for(const o of box)delete o.bad;await tx('readwrite',x=>{box.forEach(o=>x.objectStore('box').put(o))}).catch(()=>{});flush()},
+  drop:async()=>{const L=box.filter(o=>o.bad);box=box.filter(o=>!o.bad);await tx('readwrite',x=>L.forEach(o=>x.objectStore('box').delete(o.n))).catch(()=>{});say();scheduleRefresh()},
+  wipe:async()=>{if(!db||!uid)return;const u=uid,L=box;box=[];M=null;uid='';await tx('readwrite',x=>{x.objectStore('rows').delete(span(u));L.forEach(o=>x.objectStore('box').delete(o.n));x.objectStore('meta').delete('gone~'+u)}).catch(()=>{});say()}}})();
+const hasToken=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch{return false}};
+/* a connection that hangs counts as no connection */
+const netFetch=(u,o={})=>{if(o.signal||!AbortSignal.timeout)return fetch(u,o);return fetch(u,{...o,signal:AbortSignal.timeout(!o.method||o.method==='GET'?60000:45000)})};
 if(!configured){siMsg('Setup needed: open this HTML file and paste your Supabase URL and anon key at the top of the script (see the setup steps).',true);$$('#p-in button,#p-up button').forEach(b=>b.disabled=true)}
 else{
-  sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);ready=true;
+  sb=LOCAL.wrap(supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{global:{fetch:netFetch}}));ready=true;
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const pw=await ask('Choose a new password','At least 8 characters.','','Save password');if(pw){const {error}=await sb.auth.updateUser({password:pw});toast(error?error.message:'Password changed')}},300)}
     const u=session?.user;
     if(u)applyGuest(u);
-    if(u&&(u.id!==me||fast)){if(fast&&u.id!==me){fast=signed=false;teardown();document.documentElement.classList.add('boot')}me=u.id;meName=u.user_metadata?.display_name||u.email||'';setTimeout(async()=>{if(await loadProfile())start();else siMsg('Could not load your account. Check that the SQL setup was run.',true)},0)}
+    if(u&&(u.id!==me||fast)){if(fast&&u.id!==me){fast=signed=false;teardown();document.documentElement.classList.add('boot')}me=u.id;meName=pub(u.user_metadata?.display_name);meEmail=u.email||'';setTimeout(async()=>{if(await loadProfile())start();else siMsg('Could not load your account. Check that the SQL setup was run.',true)},0)}
+    if(!u&&hasToken()&&(signed||!navigator.onLine))return;
     if(!u)endBoot();
     if(!u&&signed){signed=false;me=null;lib=null;teardown();location.hash='signin';route()}
   });
 }
 $('#p-in').onsubmit=async e=>{e.preventDefault();const em=$('#in-email').value.trim(),pw=$('#in-pass').value;if(!em||!pw)return;$('#si-go').disabled=true;siMsg('Signing in…');
-  let error=null;try{({error}=await sb.auth.signInWithPassword({email:em,password:pw}))}catch(x){error=x}$('#si-go').disabled=false;
+  let error=null;try{({error}=await sb.auth.signInWithPassword({email:em,password:pw}))}catch(x){error=x}$('#si-go').disabled=false;if(!error)setTimeout(()=>LOCAL.flush(),1500);
   siMsg(error?authErr(error):'',!!error)};
 function authErr(e){const m=String(e?.message||e||'');
   if(/confirm/i.test(m))return 'Please confirm your email first: open the link in the email we sent you.';
@@ -953,8 +1063,8 @@ async function refresh(){if(!me)return;const uid=me;
   visitors=(mem.data||[]).map(x=>({id:x.member,name:P[x.member]?.display_name||'Someone',lib:P[x.member]?.library_name||''}));
   joined=(jn.data||[]).map(x=>({id:x.owner,owner:x.owner,name:P[x.owner]?.library_name||'Library',code:''}));
   reqs=(rq.data||[]).map(x=>({...x,name:x.req_name||P[x.requester]?.display_name||'Someone'})).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
-  const first=!loaded;if(first)setLoaded(true);setFresh();fastPut();renderAll();renderJoined();loadPersonal();if(first){if(location.hash==='#today')renderToday();if(location.hash==='#shelves')renderShelves();document.dispatchEvent(new Event('dl-loaded'))}}
-function teardown(){setLoaded(true);loaded=false;fresh=false;fast=false;pend.clear();if(typeof closeDesk==='function'&&!$('#desk').hidden)closeDesk();if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;selConv=null;pdId=null;$('#pd').hidden=true;applyGuest(null);shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
+  const first=!loaded;if(first)setLoaded(true);setFresh();fastPut();renderAll();renderJoined();loadPersonal();loadTrack();document.dispatchEvent(new Event('dl-sync'));if(first){if(location.hash==='#today')renderToday();if(location.hash==='#shelves')renderShelves();document.dispatchEvent(new Event('dl-loaded'))}}
+function teardown(){setLoaded(true);loaded=false;fresh=false;fast=false;pend.clear();pendT.clear();TR=new Map();BX=[];HC.clear();RC.clear();trackOK=null;if(typeof closeDesk==='function'&&!$('#desk').hidden)closeDesk();if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;selConv=null;pdId=null;$('#pd').hidden=true;applyGuest(null);shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
 async function saveBook(d,id){if(!fresh&&id)d=await onFresh(d,id);id=id||newId();const fee=d._fee;d={...d};delete d._fee;const row=toRow(d);row.id=id;row.owner=me;if(d.added)row.added_at=new Date(d.added).toISOString();
   const {error}=await sb.from('books').upsert(row);if(error){toast('Could not save: '+error.message);throw error}
   const pv={book_id:id,owner:me,price:d.price===''||d.price==null||isNaN(+d.price)?null:+d.price,bought_on:d.boughtOn||null,bought_at:d.boughtAt||'',notes:d.notes||'',
@@ -973,25 +1083,28 @@ async function delFolder(id){await sb.from('folders').delete().eq('id',id);books
 
 let loaded=false;
 const setLoaded=on=>{loaded=on;document.body.classList.toggle('loading',!on);$('#sk').classList.remove('err');$('#skmsg').hidden=true};
-$('#skretry').onclick=()=>{setLoaded(false);refresh()};
+$('#skretry').onclick=async()=>{setLoaded(false);await LOCAL.flush();if(!loaded)refresh()};
 /* ===== fast start: a copy of the library stays on this device, so books show and scan at once.
    The newest version loads behind it. Signing out removes the copy. ===== */
 let fast=false,fresh=false,freshW=[];
 const setFresh=()=>{fresh=true;const W=freshW;freshW=[];W.forEach(f=>f())};
-const freshReady=()=>fresh?Promise.resolve():new Promise((res,rej)=>{freshW.push(res);setTimeout(()=>rej(new Error('No connection')),20000)});
+const freshReady=()=>fresh?Promise.resolve():new Promise((res,rej)=>{freshW.push(res);setTimeout(async()=>{if(fresh)return;LOCAL.goLocal();try{await refresh()}catch{}if(!fresh)rej(new Error('No connection'))},8000)});
 /* a change made on the saved copy is moved onto the newest version of the book, so nothing newer is lost */
 async function onFresh(d,id){const base={...books.find(x=>x.id===id)};try{await freshReady()}catch(e){toast('No connection yet. Nothing was saved.');throw e}
   const cur=books.find(x=>x.id===id);if(!cur){if(base.id){toast('This book was deleted on another device');throw new Error('gone')}return d}
   const out={...cur};for(const k in d)if(String(d[k]??'')!==String(base[k]??''))out[k]=d[k];return out}
 const fastDB=(mode,f)=>new Promise(res=>{try{const o=indexedDB.open('diylib-fast',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>res(null);o.onsuccess=()=>{try{const t=o.result.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>{res(r.result);o.result.close()};t.onerror=t.onabort=()=>{res(null);o.result.close()}}catch{res(null)}}}catch{res(null)}});
 let fastT=null;
-const fastPut=()=>{clearTimeout(fastT);if(guest)return;fastT=setTimeout(()=>{if(me&&lib&&signed&&fresh&&!guest)fastDB('readwrite',s=>s.put({me,meName,lib,books,folders,patrons,loans},'last'))},1500)};
+const fastPut=()=>{clearTimeout(fastT);if(guest)return;fastT=setTimeout(()=>{if(me&&lib&&signed&&fresh&&!guest)fastDB('readwrite',s=>s.put({me,meName,lib,books,folders,patrons,loans,track:[...TR.values()],boxes:BX},'last'))},1500)};
 const fastDel=()=>{clearTimeout(fastT);return fastDB('readwrite',s=>s.delete('last'))};
 (async()=>{let uid='';try{const k=Object.keys(localStorage).find(x=>/^sb-.+-auth-token$/.test(x));uid=JSON.parse(localStorage.getItem(k))?.user?.id||''}catch{}if(!uid)return;
-  const s=await fastDB('readonly',o=>o.get('last'));if(!s||s.me!==uid||!s.books?.length||signed||loaded||(me&&me!==uid))return;
-  fast=true;me=uid;meName=s.meName||'';lib=s.lib;books=s.books;folders=s.folders||[];patrons=s.patrons||[];loans=s.loans||[];
+  const s=await fastDB('readonly',o=>o.get('last'));if(!s||s.me!==uid||!s.books?.length&&navigator.onLine||signed||loaded||(me&&me!==uid))return;
+  fast=true;me=uid;meName=pub(s.meName);lib={...s.lib,displayName:pub(s.lib?.displayName)};books=s.books;folders=s.folders||[];patrons=s.patrons||[];loans=s.loans||[];if(s.track){TR=new Map(s.track.map(r=>[r.book_id,r]));BX=s.boxes||[]}
   signed=true;setLoaded(true);endBoot();if(!location.hash||location.hash==='#signin')location.hash='library';route();renderMeta();
-  document.dispatchEvent(new Event('dl-loaded'))})();
+  document.dispatchEvent(new Event('dl-loaded'));
+  try{const k=Object.keys(localStorage).find(x=>/^sb-.+-auth-token$/.test(x));meEmail=JSON.parse(localStorage.getItem(k))?.user?.email||''}catch{}
+  await LOCAL.load(uid);const go=()=>{if(signed&&me===uid&&(fast||!fresh)){LOCAL.goLocal();if(fast)start();else refresh()}};
+  if(!navigator.onLine)go();else setTimeout(async()=>{if((fast||!fresh)&&signed&&!(await LOCAL.reach()))go()},5000);LOCAL.flush()})();
 /* ===== quick changes (shelf in / out, move): shown at once, and only the changed fields are sent ===== */
 const pend=new Map(),qChain=new Map(),sent=new Map();let softT=null;
 const softRender=()=>{clearTimeout(softT);softT=setTimeout(()=>renderAll(),450)};
@@ -1004,15 +1117,16 @@ function quick(b,f,what){const id=b.id,cur=books.find(x=>x.id===id)||b;if(docume
     .catch(e=>{if(pend.get(id)===tok){pend.delete(id);const now=books.find(x=>x.id===id);if(now)Object.assign(now,old);if(pvB===id)renderPanel();softRender()}toast('Could not save. Check your connection and try again.');throw e});
   qChain.set(id,run);return run}
 /* on = it stands on the shelf */
-const setShelf=(b,on)=>quick(b,x=>({tags:[...tagsOf(x),...(on?[]:[OFF])].join(', ')}),on?'Put back on the shelf':'Taken off the shelf');
+const setShelf=(b,on,place)=>{const was=isOff(b),d=outDays(b);const w=quick(b,x=>({tags:[...tagsOf(x),...(on?[]:[OFF])].join(', ')}),on?'Put back on the shelf':'Taken off the shelf');
+  if(trackOK!==false&&was===on){saveTrack(b.id,on?{place:'',out_since:null}:{place:place||'',out_since:new Date().toISOString()}).catch(()=>{});w.then(()=>addEv(b,on?'back':'out',on?(d?'after '+daysTxt(d):''):place?'to '+place:'')).catch(()=>{})}return w};
 function start(){if(!lib||signed&&!fast)return;const was=fast;fast=false;signed=true;if(!was)setLoaded(false);endBoot();if(!location.hash||location.hash==='#signin'||(guest&&['#library','#collections','#add','#lending',''].includes(location.hash)))location.hash=guest?'shared':'library';setTimeout(enterPending,300);if(!was)route();renderMeta();refresh();
   chan=sb.channel('mine-'+me);
   [['dl_messages','owner'],['dl_messages','member'],['borrow_requests','requester'],['books','owner'],['book_private','owner'],['loans','owner'],['folders','owner'],['patrons','owner'],['borrow_requests','owner'],['library_members','owner'],['library_members','member'],['profiles','id']].forEach(([t,c])=>chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:`${c}=eq.${me}`},ev=>{if(t==='books'&&mineEcho(ev))return;if(t==='profiles')loadProfile().then(renderMeta);else if(t==='dl_messages'||c==='requester')schedulePersonal();else scheduleRefresh()}));
   chan.subscribe();loadPersonal()}
 
-function renderMeta(){try{$('#a-gkey').value=localStorage.getItem('dl_gkey')||''}catch{}$('#lib-title').textContent=lib.name||'My library';const an=lib.displayName||meName||'?';$('#avatar').textContent=an.trim().charAt(0).toUpperCase();$('#avatar').style.background=`hsl(${hue(an)} 45% 42%)`;$('#mycode').textContent=lib.code||'······';$('#a-name').value=lib.displayName||meName;$('#a-lib').value=lib.name||'';$('#a-cur').value=lib.currency||'KWD';$('#curlbl').textContent='('+(lib.currency||'KWD')+')';
-  $('#acc-who').textContent='Signed in as '+(lib.displayName||meName||'you');
-  $('#me-box').innerHTML=guest?`<b>${esc(lib.displayName||'Guest')}</b><div class="mut">Visiting as a guest</div>`:`<b>${esc(lib.displayName||meName||'My account')}</b><div class="mut">${esc(lib.name||'')}</div>`;renderAll()}
+function renderMeta(){try{$('#a-gkey').value=localStorage.getItem('dl_gkey')||''}catch{}$('#lib-title').textContent=lib.name||'My library';const an=lib.name||'?';$('#avatar').textContent=an.trim().charAt(0).toUpperCase();$('#avatar').style.background=`hsl(${hue(an)} 45% 42%)`;$('#mycode').textContent=lib.code||'······';$('#a-name').value=lib.displayName||meName||lib.name||'';$('#a-lib').value=lib.name||'';$('#a-cur').value=lib.currency||'KWD';$('#curlbl').textContent='('+(lib.currency||'KWD')+')';
+  $('#acc-who').textContent='Signed in as '+(meEmail||lib.displayName||meName||'you');
+  $('#me-box').innerHTML=guest?`<b>${esc(lib.displayName||'Guest')}</b><div class="mut">Visiting as a guest</div>`:`<b dir="auto">${esc(lib.name||'My library')}</b>`;renderAll()}
 function renderAll(){renderLib();renderCols();fillFormLists();renderVisitors();renderLending();renderPanel();renderPolicySettings()}
 
 /* covers + pills */
@@ -1026,7 +1140,7 @@ function cover(b,w){const h=hue((b.title||'')+(b.authors||''));const bg=`linear-
   const st=(b.borrowedBy?`<span class="stamp ${overdue(b)?'od':'bw'}">${overdue(b)?'Overdue':'Borrowed'}</span>`:'')+(isOff(b)?'<span class="stamp off">Out of shelf</span>':'')+(b.reservedFor?'<span class="stamp rs">Reserved</span>':'');
   const alts=coverAlts(b.isbn);const own=/^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(b.cover||'')?b.cover:'';let srcs=[own,...alts].filter((x,i,a)=>x&&a.indexOf(x)===i);const ck=covKey(b),hit=COVC[ck];if(hit&&(hit[0]||Date.now()-hit[1]<3*864e5))srcs=hit[0]?[hit[0]]:[];
   return `<div class="cv${st?' out':''}" style="background:${bg}${w?';width:'+w+'px':''}"><div class="t">${esc(b.title||'Untitled')}</div><div class="b2"></div><div class="a">${esc(String(b.authors||'').split(',')[0])}</div>${srcs.length?`<img src="${esc(srcs[0])}" data-alt="${esc(srcs.slice(1).join('|'))}" alt="" data-ck="${esc(ck)}" data-bid="${esc(b.id)}" loading="lazy" referrerpolicy="no-referrer" onerror="__covNext(this)" onload="__covLoad(this)">`:''}${st?`<div class="stamps">${st}</div>`:''}</div>`}
-function pills(b){let s='';if(b._ro){const r=myReqs.get(b.id);if(r?.status==='out')return `<span class="pill ok">Yours · due ${esc(fmtD(r.due_on))}</span>`;if(b.borrowedBy)s+='<span class="pill bw">Borrowed</span>';if(isOff(b))s+='<span class="pill off">Out of shelf</span>';if(b.reservedFor)s+='<span class="pill rs">On hold</span>';if(r?.status==='pending')s+='<span class="pill">Requested</span>';if(r?.status==='approved')s+='<span class="pill ok">On hold for you</span>';return s}if(b.borrowedBy)s+=`<span class="pill bw">${overdue(b)?'Overdue · ':'Borrowed · '}${esc(b.borrowedBy)}</span>`;if(isOff(b))s+='<span class="pill off">Out of shelf</span>';if(b.reservedFor)s+=`<span class="pill rs">Reserved · ${esc(b.reservedFor)}</span>`;return s}
+function pills(b){let s='';if(b._ro){const r=myReqs.get(b.id);if(r?.status==='out')return `<span class="pill ok">Yours · due ${esc(fmtD(r.due_on))}</span>`;if(b.borrowedBy)s+='<span class="pill bw">Borrowed</span>';if(isOff(b))s+=offHTML(b);if(b.reservedFor)s+='<span class="pill rs">On hold</span>';if(r?.status==='pending')s+='<span class="pill">Requested</span>';if(r?.status==='approved')s+='<span class="pill ok">On hold for you</span>';return s}if(b.borrowedBy)s+=`<span class="pill bw">${overdue(b)?'Overdue · ':'Borrowed · '}${esc(b.borrowedBy)}</span>`;if(isOff(b))s+=offHTML(b);if(b.reservedFor)s+=`<span class="pill rs">Reserved · ${esc(b.reservedFor)}</span>`;return s}
 
 /* home: search + browse */
 const match=(b,q)=>!q||[b.title,b.subtitle,b.authors,b.isbn,b.tags,b.genre,b.publisher,b.borrowedBy,b.reservedFor,locStr(b),fname(b.folder),b.description,b.notes,b.language,b.edition].join(' ').toLowerCase().includes(q);
@@ -1150,9 +1264,9 @@ function renderPanel(){if(!pvB||$('#pv').hidden)return;if(document.activeElement
   const fn=pvRo?(shFolders.find(f=>f.id===b.folder)?.name||''):fname(b.folder);
   const myReq=pvRo?myReqs.get(b.id):null,item=tagsOf(b).includes('item'),off=isOff(b),loc=locStr(b);
   const tags=tagsOf(b).filter(t=>t!=='item').map(t=>`<span class="pill">${esc(t)}</span>`).join(' ');
-  const state=b.borrowedBy?['bw',overdue(b)?'Overdue':'Lent out',b._ro?'':[b.borrowedBy,b.dueOn&&'due '+fmtD(b.dueOn)].filter(Boolean).join(' · ')]:off?['off','Out of shelf',loc?'Goes back to '+loc:'']:['ok','On the shelf',loc];
+  const state=b.borrowedBy?['bw',overdue(b)?'Overdue':'Lent out',b._ro?'':[b.borrowedBy,b.dueOn&&'due '+fmtD(b.dueOn)].filter(Boolean).join(' · ')]:off?['off','Out of shelf',[placeOf(b),outDays(b)?'for '+daysTxt(outDays(b)):'',loc&&'goes back to '+loc].filter(Boolean).join(' · ')]:['ok','On the shelf',loc];
   const hold=b.reservedFor?`<div class="bv-st rs"><b>On hold</b><span dir="auto">${b._ro?'':esc(b.reservedFor)}</span></div>`:'';
-  const TABS=pvRo?[['desc','About'],['info','Details']]:[['desc','About'],['info','Details'],['notes','Notes'],...(item?[]:[['review','Review']]),['lend','Lending'],['more','More']];
+  const TABS=pvRo?[['desc','About'],['info','Details']]:[['desc','About'],['info','Details'],['hist','History'],['pap','Warranty'],['notes','Notes'],...(item?[]:[['review','Review']]),['lend','Lending'],['more','More']];
   if(!TABS.some(t=>t[0]===ptab))ptab='desc';
   const dl=(L)=>`<dl class="bv-dl">${L.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd dir="auto">${esc(v)}</dd></div>`).join('')}</dl>`;
   const pane={
@@ -1161,17 +1275,18 @@ function renderPanel(){if(!pvB||$('#pv').hidden)return;if(document.activeElement
     info:()=>dl([['ISBN / barcode',b.isbn],['Publisher',b.publisher],['Year',b.year],['Pages',b.pages],['Language',b.language],['Edition',b.edition],['Genre',b.genre],['Copies',b.copies||1],['Location',loc||'Not set'],...(pvRo?[]:[['Price paid',money(b.price)],['Bought from',b.boughtAt],['Bought on',fmtD(b.boughtOn)],['Added',b.added?new Date(b.added).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'']])]),
     lend:()=>`<div class="facts">${b.borrowedBy?`<div class="fact bw"><small>${overdue(b)?'Overdue':'Lent to'}</small><b dir="auto">${esc(b.borrowedBy)}</b><div class="small">${esc([b.borrowedOn&&'since '+fmtD(b.borrowedOn),b.dueOn&&'due '+fmtD(b.dueOn)].filter(Boolean).join(' · '))}</div></div>`:'<div class="fact"><small>Lent to</small><b>Nobody</b></div>'}<div class="fact ${b.reservedFor?'rs':''}"><small>On hold for</small><b dir="auto">${esc(b.reservedFor||'Nobody')}</b>${b.reservedOn?`<div class="small">since ${esc(fmtD(b.reservedOn))}</div>`:''}</div></div>
       <div class="row">${b.borrowedBy?`<button id="p-ci" class="pri">${IC.lend}Check in</button>`:`<button id="p-lend" class="pri">${IC.lend}Lend</button>`}${b.reservedFor?`<button id="p-unres">${IC.hold}Cancel hold</button>`:''}</div>${extraHTML(b,'lend')}`,
-    more:()=>`${extraHTML(b,'more')}<div class="xcard"><b>Mark this ${item?'item':'book'}</b><div class="row pxa">${[['repair','Needs repair'],['give-away','Give away / sell'],['lost','Lost']].map(([k,l])=>`<button type="button" class="sm ${hasTag(b,k)?'on':''}" data-tg="${k}">${hasTag(b,k)?'✓ ':''}${l}</button>`).join('')}<button type="button" class="sm" data-cond="1">Add condition note</button><button type="button" class="sm" data-label1="1">Print its label</button></div></div>
+    hist:()=>histHTML(b),pap:()=>papHTML(b),
+    more:()=>`${boxCard(b)}${extraHTML(b,'more')}<div class="xcard"><b>Mark this ${item?'item':'book'}</b><div class="row pxa">${[['repair','Needs repair'],['give-away','Give away / sell'],['lost','Lost']].map(([k,l])=>`<button type="button" class="sm ${hasTag(b,k)?'on':''}" data-tg="${k}">${hasTag(b,k)?'✓ ':''}${l}</button>`).join('')}<button type="button" class="sm" data-cond="1">Add condition note</button><button type="button" class="sm" data-label1="1">Print its label</button></div></div>
       <div class="row"><button id="p-del" class="danger">${IC.del}Delete</button></div>`,
     desc:()=>`<div class="bv-desc" dir="auto">${b.description?esc(b.description):`<p class="mut" style="margin:0">No description yet.</p>${!pvRo&&sample&&!item?'<button id="p-fill" style="margin-top:10px">Write it automatically</button>':''}`}</div>${tags?`<div class="row" style="gap:6px;margin-top:14px">${tags}</div>`:''}<div id="bv-about"></div>`}[ptab]();
   const h=hue((b.title||'')+(b.authors||''));
   $('#pvin').innerHTML=`<div class="bv-hero" style="--h:${h}"><button class="bv-x" id="p-x" aria-label="Close">✕</button>
-    <div class="bv-cov">${cover(b,210)}${pvRo?'':`<span class="btn filebtn bv-ph">${b.cover?'Change photo':'Add photo'}<input type="file" id="p-photo" accept="image/*" aria-label="Choose a photo"></span>`}</div>
+    <div class="bv-cov">${cover(b,210)}${pvRo?'':`<div class="phb"><span class="btn filebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input type="file" id="p-cam" accept="image/*" capture="environment" aria-label="Take photo"></span><span class="btn filebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Upload<input type="file" id="p-photo" accept="image/*" aria-label="Upload a photo"></span></div>`}</div>
     <div class="bv-top"><div class="crumb">${folderIcon(fn||'none')}<span dir="auto">${esc(fn||'No collection')}</span><span class="tb" style="margin:0">${item?'Item':'Book'}</span></div>
       <h2 class="ptitle" dir="auto">${esc(b.title||'Untitled')}</h2>${b.subtitle?`<div class="bv-sub" dir="auto">${esc(b.subtitle)}</div>`:''}<div class="pauth" dir="auto">${esc(b.authors)}</div>
       ${item?'':`<div class="bv-read"><div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${(+b.rating||0)>=i?'on':''}" ${pvRo?'disabled':''} aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}</div>${pvRo?`<span class="pill ok">${esc(ST[b.status])}</span>`:`<select id="p-status" class="stsel" aria-label="Reading status">${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${b.status===k?'selected':''}>${l}</option>`).join('')}</select>`}</div>`}
       <div class="bv-sts"><div class="bv-st ${state[0]}"><b>${state[1]}</b><span dir="auto">${esc(state[2])}</span></div>${hold}</div>
-      ${pvRo?'':`<div class="bv-acts">${b.borrowedBy?`<button id="p-ci" class="pri">${IC.lend}Check in</button>`:`<button id="p-off" class="pri">${off?'Put back on shelf':'Take off shelf'}</button>`}<button id="p-edit">${IC.edit}Edit</button>${b.shelf?`<button type="button" data-where="${esc(b.id)}">Show on bookcase</button>`:''}</div>`}
+      ${pvRo?'':`<div class="bv-acts">${b.borrowedBy?`<button id="p-ci" class="pri">${IC.lend}Check in</button>`:`<button id="p-off" class="pri">${off?'Put back on shelf':'Take off shelf'}</button>`}<button id="p-edit">${IC.edit}Edit</button>${b.shelf?`<button type="button" data-where="${esc(b.id)}">Show on bookcase</button>`:''}</div>${whereRow(b)}`}
     </div></div>
   <div class="bv-body"><div class="ptabs" role="group" aria-label="Sections">${TABS.map(([k,l])=>`<button data-pt="${k}" class="${ptab===k?'on':''}" aria-pressed="${ptab===k}">${l}</button>`).join('')}</div>
     <div class="ppane">${pane}</div></div>${pvRo?reqBar(b,myReq):''}`}
@@ -1219,7 +1334,7 @@ $('#pv').addEventListener('click',async e=>{if(e.target.id==='pv'||e.target.clos
   if(t.id==='p-sr'){await saveBook({...b,review:$('#p-rev').value.trim()},b.id);t.blur();toast('Review saved');renderPanel()}
   if(t.id==='p-fill'){t.disabled=true;t.textContent='Writing…';const r=await lookup(normIsbn(b.isbn).isbn?{isbn:normIsbn(b.isbn).code}:{title:b.title,authors:b.authors});if(r?.description){await saveBook({...b,description:r.description},b.id);toast('Description added')}else{t.textContent='Couldn\'t find a description';}}});
 $('#pv').addEventListener('change',async e=>{const b=curB();if(!b)return;
-  if(e.target.id==='p-photo'){const f=e.target.files[0];e.target.value='';await photoFor(b,f);return}
+  if(e.target.id==='p-photo'||e.target.id==='p-cam'){const f=e.target.files[0];e.target.value='';await photoFor(b,f);return}
   if(e.target.id==='p-move'){await saveBook({...b,folder:e.target.value},b.id);toast(e.target.value?'Moved to '+fname(e.target.value):'Removed from collection')}
   if(e.target.id==='p-status')await saveBook({...b,status:e.target.value},b.id)});
 const closeDlg=()=>{$('#ov').hidden=true};
@@ -1338,7 +1453,7 @@ $('#bf').onsubmit=async e=>{e.preventDefault();const o0=editing&&books.find(b=>b
 const showCov=()=>{let pv=$('#covprev');if(!pv){pv=Object.assign(document.createElement('img'),{id:'covprev',className:'covprev',alt:''});pv.setAttribute('onerror','__covNext(this)');pv.setAttribute('onload','__covLoad(this)');$('#pz').prepend(pv)}$('#pz').classList.toggle('has',!!coverData);$('#pz .pzt b').textContent=coverData?'Change photo':'Add a photo';pv.hidden=!coverData;if(coverData){const i=$('#bf').elements.isbn.value;pv.dataset.alt=coverAlts(i).filter(x=>x!==coverData).join('|');pv.src=coverData}};
 async function shrinkPhoto(f,item){const bm=await createImageBitmap(f);const w=Math.min(bm.width,item?480:320),h=Math.max(1,Math.round(bm.height*w/bm.width));const c=Object.assign(document.createElement('canvas'),{width:w,height:h});const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bm,0,0,w,h);return c.toDataURL('image/jpeg',.68)}
 async function formPhoto(f){if(!f)return;try{coverData=await shrinkPhoto(f,$('#bf').classList.contains('itemmode'));showCov();$('#covstat').textContent='Photo ready. Press Save to keep it.'}catch{$('#covstat').textContent='Could not read that picture. Try a JPG or PNG.'}}
-$('#coverin').onchange=$('#coverin2').onchange=e=>{const f=e.target.files[0];e.target.value='';formPhoto(f)};
+$('#coverin').onchange=$('#coverin2').onchange=$('#coverin3').onchange=e=>{const f=e.target.files[0];e.target.value='';formPhoto(f)};
 /* change the photo straight from the book or item, no form */
 async function photoFor(b,f){if(!f)return;let u;try{u=await shrinkPhoto(f,tagsOf(b).includes('item'))}catch{toast('Could not read that picture. Try a JPG or PNG.');return}
   const cur=books.find(x=>x.id===b.id)||b;try{await saveBook({...cur,cover:u},b.id);toast('Photo saved')}catch{}}
@@ -1457,7 +1572,7 @@ async function drainQ(){for(const it of queue)if(!it.el){it.el=document.createEl
 
 /* ===== chat, My borrowing, change requests, patron history ===== */
 let msgs=[],mine=[],chatWith=null,nameOf={},pT=null;
-const myName=()=>lib?.displayName||meName||'Me';
+const myName=()=>lib?.displayName||meName||lib?.name||'Me';
 const pname=id=>nameOf[id]?.name||visitors.find(v=>v.id===id)?.name||patrons.find(p=>p.user_id===id)?.name||reqs.find(r=>r.requester===id)?.req_name||'Someone';
 const libname=id=>nameOf[id]?.lib||joined.find(j=>j.owner===id)?.name||'Library';
 const fmtT=s=>{const d=new Date(s);if(isNaN(d))return '';const t=d.toDateString()===new Date().toDateString();return t?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
@@ -1790,10 +1905,10 @@ let wantBook=new URLSearchParams(location.search).get('book');
 const dueIn=d=>{if(!d)return null;const a=new Date(d+'T00:00:00'),b=new Date(today()+'T00:00:00');return Math.round((a-b)/864e5)};
 const tiRow=(b,right)=>`<button type="button" class="ti" data-id="${esc(b.id)}">${cover(b,40)}<span style="min-width:0"><b>${esc(b.title||'Untitled')}</b><small>${esc([b.borrowedBy,fname(b.folder)].filter(Boolean).join(' · '))}</small></span>${right||''}</button>`;
 function renderToday(){if(!signed||guest)return;const h=new Date().getHours();
-  $('#td-hi').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(lib?.displayName||meName?', '+String(lib?.displayName||meName).split(' ')[0]:'');
+  $('#td-hi').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening');
   $('#td-lib').textContent=lib?.name||'My library';
   $('#td-sum').textContent=`${books.length} book${books.length===1?'':'s'} · ${folders.length} folder${folders.length===1?'':'s'}`;
-  const out=books.filter(b=>b.borrowedBy),od=out.filter(overdue),soon=out.filter(b=>{const d=dueIn(b.dueOn);return d!==null&&d>=0&&d<=7}),nl=books.filter(b=>!String(b.shelf||'').trim()),rd=books.filter(b=>b.status==='reading'),rq=(reqs||[]).length;
+  const out=books.filter(b=>b.borrowedBy),od=out.filter(overdue),soon=out.filter(b=>{const d=dueIn(b.dueOn);return d!==null&&d>=0&&d<=7}),nl=books.filter(b=>!String(b.shelf||'').trim()&&!boxOf(b)),rd=books.filter(b=>b.status==='reading'),rq=(reqs||[]).length;
   $('#td-tiles').innerHTML=[['ov',od.length,'Overdue',od.length>0],['out',out.length,'Lent out'],['soon',soon.length,'Due this week'],['req',rq,'Borrow requests',rq>0],['loc',nl.length,'Need a shelf'],['read',rd.length,'Reading now']].map(([k,n,l,w])=>`<button type="button" class="tile${w?' warn':''}" data-go="${k}"><b>${n}</b><span>${l}</span></button>`).join('');
   const att=[];od.forEach(b=>att.push(tiRow(b,`<span class="tag2 od">${-dueIn(b.dueOn)}d late</span>`)));
   if(rq)att.push(`<a class="ti" href="#lending" style="text-decoration:none;color:inherit"><span class="tag2 dn" style="justify-self:center">${rq}</span><span><b>Borrow request${rq===1?'':'s'} waiting</b><small>Accept or decline in Lending</small></span><span>→</span></a>`);
@@ -1836,7 +1951,7 @@ document.addEventListener('click',e=>{const v=e.target.closest('[data-smv]');if(
 {const a=$('#nb-l'),b=$('#nb-l2');if(a&&b){const m=()=>{b.hidden=a.hidden;b.textContent=a.textContent};new MutationObserver(m).observe(a,{attributes:true,childList:true,characterData:true,subtree:true});m()}}
 {const _ra3=renderAll;renderAll=function(){_ra3();const v=location.hash.slice(1)||'today';if(v==='today')renderToday();if(v==='shelves')renderShelves()}}
 /* ===== Arabic interface ===== */
-const AR={'Folders':'المجلدات','Tags':'الوسوم','Shelves':'الرفوف','Clear':'مسح','No folder':'بدون مجلد','Not on a shelf':'ليس على رف','Edit shelf':'تعديل الرف','Open row':'فتح الصف','+ New row':'+ صف جديد','Rename row':'إعادة تسمية الصف','Move row to another shelf':'نقل الصف إلى رف آخر','Remove row':'إزالة الصف','+ Add books to this row':'+ أضف كتبًا لهذا الصف','Open':'فتح','Unplace':'إزالة من الصف','Select books':'تحديد الكتب','Folder':'المجلد','Report':'تقرير','Create report':'إنشاء التقرير','Library report (PDF)':'تقرير المكتبة (PDF)','Copy code':'نسخ الرمز','Copy link':'نسخ الرابط','Share':'مشاركة','Make a new code':'رمز جديد','Drop on a folder':'أفلت على مجلد','Shelves':'الرفوف','Search the shelves… title, author, ISBN':'ابحث في الرفوف… العنوان، المؤلف، ISBN','To do':'المهام','Your library at a glance':'مكتبتك في لمحة','Books added':'الكتب المضافة','Last 12 months':'آخر 12 شهرًا','Reading progress':'تقدم القراءة','Catalogue health':'اكتمال البيانات','How complete your records are':'مدى اكتمال سجلاتك','Books by folder':'الكتب حسب المجلد','Lending activity':'نشاط الإعارة','Loans per month':'الإعارات شهريًا','Value':'القيمة','of your books are read':'من كتبك مقروءة','On a shelf':'على رف','Has a cover':'له غلاف','Has an ISBN':'له ISBN','Has a description':'له وصف','Average per book':'المتوسط لكل كتاب','Most valuable':'الأعلى قيمة','Books without a price':'كتب بلا سعر','Start searching… title, author, ISBN or description':'ابحث… العنوان، المؤلف، ISBN أو الوصف','Today':'اليوم','Library':'المكتبة','Collections':'المجموعات','Shelf map':'خريطة الرفوف','Add items':'إضافة كتب','Lending':'الإعارة','My borrowing':'استعاراتي','Messages':'الرسائل','Sharing':'المشاركة','Libraries':'المكتبات','Support guide':'دليل الاستخدام','Settings':'الإعدادات','More':'المزيد',
+const AR={'Folders':'المجلدات','Tags':'الوسوم','Shelves':'الرفوف','Clear':'مسح','No folder':'بدون مجلد','Not on a shelf':'ليس على رف','Edit shelf':'تعديل الرف','Open row':'فتح الصف','+ New row':'+ صف جديد','Rename row':'إعادة تسمية الصف','Move row to another shelf':'نقل الصف إلى رف آخر','Remove row':'إزالة الصف','+ Add books to this row':'+ أضف كتبًا لهذا الصف','Open':'فتح','Unplace':'إزالة من الصف','Select books':'تحديد الكتب','Folder':'المجلد','Report':'تقرير','Create report':'إنشاء التقرير','Library report (PDF)':'تقرير المكتبة (PDF)','Copy code':'نسخ الرمز','Copy link':'نسخ الرابط','Share':'مشاركة','Make a new code':'رمز جديد','Drop on a folder':'أفلت على مجلد','Shelves':'الرفوف','Search the shelves… title, author, ISBN':'ابحث في الرفوف… العنوان، المؤلف، ISBN','To do':'المهام','Your library at a glance':'مكتبتك في لمحة','Books added':'الكتب المضافة','Last 12 months':'آخر 12 شهرًا','Reading progress':'تقدم القراءة','Catalogue health':'اكتمال البيانات','How complete your records are':'مدى اكتمال سجلاتك','Books by folder':'الكتب حسب المجلد','Lending activity':'نشاط الإعارة','Loans per month':'الإعارات شهريًا','Value':'القيمة','of your books are read':'من كتبك مقروءة','On a shelf':'على رف','Has a cover':'له غلاف','Has an ISBN':'له ISBN','Has a description':'له وصف','Average per book':'المتوسط لكل كتاب','Most valuable':'الأعلى قيمة','Books without a price':'كتب بلا سعر','Search everything… name, place, person or barcode':'ابحث… العنوان، المؤلف، ISBN أو الوصف','Today':'اليوم','Library':'المكتبة','Collections':'المجموعات','Shelf map':'خريطة الرفوف','Add items':'إضافة كتب','Lending':'الإعارة','My borrowing':'استعاراتي','Messages':'الرسائل','Sharing':'المشاركة','Libraries':'المكتبات','Support guide':'دليل الاستخدام','Settings':'الإعدادات','More':'المزيد',
 'Scan':'مسح','Find':'بحث','Lend':'إعارة','Shelves':'الرفوف','Needs attention':'يحتاج انتباهك','Due soon':'يستحق قريبًا','By semester':'حسب الفصل','Recently added':'أضيف مؤخرًا','Lending →':'الإعارة ←','All books →':'كل الكتب ←','Place them →':'ضعها على الرفوف ←',
 'Overdue':'متأخر','Lent out':'معار','Due this week':'يستحق هذا الأسبوع','Borrow requests':'طلبات الإعارة','Need a shelf':'بدون رف','Reading now':'أقرأه الآن','Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير',
 'All good. Nothing needs you right now.':'كل شيء على ما يرام.','No books are lent out.':'لا توجد كتب معارة.','Download a backup':'حمّل نسخة احتياطية','Download backup':'تحميل نسخة احتياطية','Later':'لاحقًا','Today ':'اليوم','Tomorrow':'غدًا',
@@ -1847,7 +1962,7 @@ const AR={'Folders':'المجلدات','Tags':'الوسوم','Shelves':'الرف
 'Due reminder':'تذكير بالموعد','QR label':'ملصق QR','Print QR label':'طباعة ملصق QR','WhatsApp':'واتساب','Email':'البريد',
 'Scan barcode':'مسح الباركود','Scanner or ISBN':'ماسح أو ISBN','Look up':'بحث','Save book':'حفظ الكتاب','Scan live with camera':'المسح بالكاميرا','Take photo':'التقاط صورة','Choose from gallery':'اختيار من المعرض','Close':'إغلاق',
 'Account':'الحساب','Profile':'الملف الشخصي','Your name':'اسمك','Library name':'اسم المكتبة','Currency':'العملة','Save changes':'حفظ التغييرات','Sign out':'تسجيل الخروج','Export':'تصدير','Import':'استيراد','Copy CSV':'نسخ CSV','Download CSV':'تحميل CSV','Import books':'استيراد الكتب','Statistics':'الإحصائيات','Possible duplicates':'كتب مكررة محتملة','Add to your home screen':'أضفه إلى الشاشة الرئيسية',
-'Books':'الكتب','Folders':'المجلدات','Overdue ':'متأخر','No location':'بدون مكان','Biggest folders':'أكبر المجلدات','Not on a shelf yet':'ليست على رف بعد','All shelves':'كل الرفوف','No row':'بدون صف','Who is borrowing?':'من المستعير؟','Name, phone, or scan card':'الاسم أو الهاتف أو امسح البطاقة','Recent borrowers first':'أحدث المستعيرين أولًا','Add a new person':'إضافة شخص جديد','Name and phone number':'الاسم ورقم الهاتف','Nobody saved matches this':'لا يوجد شخص محفوظ بهذا','New person':'شخص جديد','Phone number':'رقم الهاتف','Email (optional)':'البريد الإلكتروني (اختياري)','Save and choose':'حفظ واختيار','Change person':'تغيير الشخص','You already saved this person:':'هذا الشخص محفوظ لديك:','1 week':'أسبوع','2 weeks':'أسبوعان','1 month':'شهر','A new version is ready':'يوجد إصدار جديد','Update now':'حدّث الآن','Check for updates':'تحقق من التحديثات','Version':'الإصدار','You have the newest version':'لديك أحدث إصدار','Scan desk':'مكتب المسح','Open scan desk':'افتح مكتب المسح','Open the scan desk':'افتح مكتب المسح','Look up':'بحث','See the book. Nothing changes.':'يعرض الكتاب فقط','First scan: out. Next scan: back.':'أول مسح: خروج، التالي: عودة','Choose who, then scan the books.':'اختر المستعير ثم امسح الكتب','Return':'إرجاع','Check lent books back in.':'تسجيل عودة الكتب المعارة','Move':'نقل','Put books on another shelf.':'ضع الكتب على رف آخر','Scan a book':'امسح كتابًا','This session':'هذه الجلسة','Sound':'الصوت','Open when I enter the website':'افتحه عند دخول الموقع','Found':'تم العثور عليه','Returned':'تم الإرجاع','Moved':'تم النقل','Undone':'تم التراجع','Not in your library':'ليس في مكتبتك','Lend to':'إعارة إلى','Due back':'موعد الإرجاع','Place':'المكان','Scan a barcode':'امسح الباركود','Track books':'تتبع الكتب','Scan labels: out of the shelf, or back':'امسح الملصقات: خروج من الرف أو عودة','Open the book':'افتح الكتاب','Out / back':'خروج / عودة','Automatic':'تلقائي','Taking out':'إخراج','Putting back':'إعادة','Done':'تم','Undo':'تراجع','Test my scanner':'اختبر القارئ','Waiting for the scan…':'بانتظار المسح…','Copy report':'نسخ التقرير',
+'Books':'الكتب','Folders':'المجلدات','Overdue ':'متأخر','No location':'بدون مكان','Biggest folders':'أكبر المجلدات','Not on a shelf yet':'ليست على رف بعد','All shelves':'كل الرفوف','No row':'بدون صف','Backed up':'تم الحفظ في حسابك','Backing up…':'جارٍ الحفظ…','Offline':'بدون إنترنت','Everything is backed up':'كل شيء محفوظ في حسابك','You are offline':'أنت بدون إنترنت','Back up now':'احفظ الآن','Install on Windows':'ثبّته على ويندوز','Its own window, works without internet':'نافذة خاصة، يعمل بدون إنترنت','Turn on notifications':'فعّل الإشعارات','Tell me when it is backed up':'أخبرني عند اكتمال الحفظ','History':'السجل','Warranty':'الضمان','Boxes':'الصناديق','Box':'صندوق','Where is it now?':'أين هو الآن؟','With me':'معي','Car':'السيارة','Office':'المكتب','Bedroom':'غرفة النوم','Living room':'غرفة المعيشة','Kitchen':'المطبخ','Other…':'مكان آخر…','Taking things to':'إلى أين','Not said':'غير محدد','Stock check':'جرد','Out of the shelf now':'خارج الرف الآن','Everything is in its place.':'كل شيء في مكانه.','Nothing forgotten':'لا شيء منسي','It’s back':'عاد','Warranty ending':'ضمان ينتهي قريبًا','Taken off the shelf':'أُخذ من الرف','Now at':'الآن في','Seen in a stock check':'شوهد في الجرد','Added to the library':'أضيف إلى المكتبة','Lent':'معار','Receipts':'الفواتير','+ New box':'+ صندوق جديد','Print all labels':'اطبع كل الملصقات','Start the check':'ابدأ الجرد','Finish':'إنهاء','I see it':'أراه','Place not said':'المكان غير محدد','Not in a box':'ليس في صندوق','Everything':'الكل','No collection':'بدون مجموعة','No place set':'لا مكان محدد','Nothing found':'لا نتائج','Add it':'أضفه','Collection':'مجموعة','Borrower':'مستعير','Take photo':'التقط صورة','Upload':'رفع صورة','Fit the cover inside the frame':'ضع الغلاف داخل الإطار','Point the camera at the item':'وجّه الكاميرا نحو الغرض','Is the photo clear?':'هل الصورة واضحة؟','Take again':'أعد التصوير','Use this photo':'استخدم هذه الصورة','Switch camera':'بدّل الكاميرا','Upload a picture':'ارفع صورة','No camera found':'لا توجد كاميرا','The camera is blocked':'الكاميرا محظورة','Starting the camera…':'جارٍ تشغيل الكاميرا…','Photo of the cover or item':'صورة الغلاف أو الغرض','Who is borrowing?':'من المستعير؟','Name, phone, or scan card':'الاسم أو الهاتف أو امسح البطاقة','Recent borrowers first':'أحدث المستعيرين أولًا','Add a new person':'إضافة شخص جديد','Name and phone number':'الاسم ورقم الهاتف','Nobody saved matches this':'لا يوجد شخص محفوظ بهذا','New person':'شخص جديد','Phone number':'رقم الهاتف','Email (optional)':'البريد الإلكتروني (اختياري)','Save and choose':'حفظ واختيار','Change person':'تغيير الشخص','You already saved this person:':'هذا الشخص محفوظ لديك:','1 week':'أسبوع','2 weeks':'أسبوعان','1 month':'شهر','A new version is ready':'يوجد إصدار جديد','Update now':'حدّث الآن','Check for updates':'تحقق من التحديثات','Version':'الإصدار','You have the newest version':'لديك أحدث إصدار','Scan desk':'مكتب المسح','Open scan desk':'افتح مكتب المسح','Open the scan desk':'افتح مكتب المسح','Look up':'بحث','See the book. Nothing changes.':'يعرض الكتاب فقط','First scan: out. Next scan: back.':'أول مسح: خروج، التالي: عودة','Choose who, then scan the books.':'اختر المستعير ثم امسح الكتب','Return':'إرجاع','Check lent books back in.':'تسجيل عودة الكتب المعارة','Move':'نقل','Put books on another shelf.':'ضع الكتب على رف آخر','Scan a book':'امسح كتابًا','This session':'هذه الجلسة','Sound':'الصوت','Open when I enter the website':'افتحه عند دخول الموقع','Found':'تم العثور عليه','Returned':'تم الإرجاع','Moved':'تم النقل','Undone':'تم التراجع','Not in your library':'ليس في مكتبتك','Lend to':'إعارة إلى','Due back':'موعد الإرجاع','Place':'المكان','Scan a barcode':'امسح الباركود','Track books':'تتبع الكتب','Scan labels: out of the shelf, or back':'امسح الملصقات: خروج من الرف أو عودة','Open the book':'افتح الكتاب','Out / back':'خروج / عودة','Automatic':'تلقائي','Taking out':'إخراج','Putting back':'إعادة','Done':'تم','Undo':'تراجع','Test my scanner':'اختبر القارئ','Waiting for the scan…':'بانتظار المسح…','Copy report':'نسخ التقرير',
 'Opening your library…':'جارٍ فتح مكتبتك…','Out of shelf':'خارج الرف','Lent':'معار','Lent out':'معار','On hold':'محجوز','Out, lent or on hold':'خارج الرف أو معار أو محجوز','Take off shelf':'أخرجه من الرف','Put back on shelf':'أعده إلى الرف','Show on bookcase':'اعرضه على الرف','About':'نبذة','Details':'التفاصيل','More':'المزيد','Lent to':'معار إلى','On hold for':'محجوز لـ','Nobody':'لا أحد','Add photo':'إضافة صورة','Change photo':'تغيير الصورة','Add a photo':'أضف صورة','Click here, drop a picture, or press Ctrl+V':'انقر هنا أو أفلت صورة أو اضغط Ctrl+V','More details (optional)':'تفاصيل أكثر (اختياري)','Try again':'حاول مرة أخرى','Photo saved':'تم حفظ الصورة','Back on the shelf':'عاد إلى الرف','Marked as out of shelf':'تم تعليمه خارج الرف'};
 const ARX=[[/^(\d+) selected$/,'$1 محدد'],[/^(\d+) books? · (\d+) folders?$/,'$1 كتاب · $2 مجلد'],[/^Shelf (.+)$/,'رف $1'],[/^Row (.+)$/,'صف $1'],[/^In (\d+)d$/,'خلال $1 يوم'],[/^(\d+)d late$/,'متأخر $1 يوم'],[/^(\d+) books?$/,'$1 كتاب']];
 let lang=LS.get('dl_lang','en');
@@ -2527,7 +2642,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-smar
   <div class="card"><div class="ch"><h3>Recently viewed</h3></div><div id="td-recent" class="simrow hsc"></div></div>
   <div class="card"><div class="ch"><h3>Most lent</h3><span class="small mut" id="td-never"></span></div><div id="td-pop"></div></div>
   <div class="card"><div class="ch"><h3>Tags</h3></div><div id="td-tags" class="tcloud"></div></div>
-  <div class="card tdbtns"><button type="button" data-tool="year"><b>Your year in books</b><small>A picture to save or share</small></button><button type="button" data-tool="value"><b>Value &amp; spending</b><small>What your library is worth</small></button><button type="button" data-tool="audit"><b>Check a shelf</b><small>Scan labels, find what's missing</small></button><button type="button" data-tool="install" id="td-install"><b>Put on home screen</b><small>Open it like an app</small></button></div>
+  <div class="card tdbtns"><button type="button" data-tool="year"><b>Your year in books</b><small>A picture to save or share</small></button><button type="button" data-tool="value"><b>Value &amp; spending</b><small>What your library is worth</small></button><button type="button" data-desk="check"><b>Stock check</b><small>Scan everything, find what's missing</small></button><a class="btn" href="#boxes"><b>Boxes</b><small>See what is inside each one</small></a><button type="button" data-tool="install" id="td-install"><b>Put on home screen</b><small>Open it like an app</small></button></div>
 </div>`)}
 function paintToday(){if(!$('#td-reading'))return;
   const R=books.filter(b=>b.status==='reading').slice(0,8);$('#td-reading').innerHTML=R.length?`<div class="simrow hsc">${R.map(b=>{const p=+LS.get('rp_'+b.id,'0')||0,pg=+b.pages||0;return `<button type="button" class="ss-b" data-id="${esc(b.id)}">${cover(b,58)}<span dir="auto">${esc(b.title)}</span>${pg?`<span class="mini"><i style="width:${Math.min(100,p/pg*100)}%"></i></span>`:''}</button>`}).join('')}</div>`:'<p class="small mut">Mark a book as Reading and it shows here.</p>';
@@ -2563,10 +2678,9 @@ let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 {const ic=document.createElement('canvas');ic.width=ic.height=512;const x=ic.getContext('2d');x.fillStyle='#1d2b6b';x.fillRect(0,0,512,512);['#ff7a5c','#f2b134','#fff','#8fa2ff','#4fc1c6'].forEach((c,i)=>{x.fillStyle=c;const h=[250,320,280,360,300][i];x.fillRect(96+i*68,420-h,48,h)});
   const png=ic.toDataURL('image/png');const add=(t,a)=>{const e=document.createElement(t);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));document.head.append(e)};
   add('link',{rel:'apple-touch-icon',href:png});add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});add('meta',{name:'mobile-web-app-capable',content:'yes'});add('meta',{name:'apple-mobile-web-app-title',content:'DiyLibrary'});add('meta',{name:'theme-color',content:'#1d2b6b'});
-  const man={name:'DiyLibrary',short_name:'Library',start_url:location.href.split('#')[0],scope:location.href.split('#')[0].replace(/[^/]*$/,''),display:'standalone',background_color:'#1d2b6b',theme_color:'#1d2b6b',icons:[{src:png,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
-  add('link',{rel:'manifest',href:URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}))})}
+}
 async function installApp(){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch{}installEvt=null;return}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);openDlg(`<h3 style="margin:0">Put DiyLibrary on your home screen</h3>${ios?`<ol class="steps"><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`:`<ol class="steps"><li>Open the browser menu (⋮).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Confirm. DiyLibrary opens full screen with its own icon.</li></ol>`}<div class="row" style="justify-content:flex-end"><button type="button" class="pri" id="tx">Got it</button></div>`);$('#tx').onclick=closeDlg}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);openDlg(`<h3 style="margin:0">${/Windows/.test(navigator.userAgent)?'Install on Windows':'Put DiyLibrary on your home screen'}</h3>${/Windows/.test(navigator.userAgent)?`<p>Use <b>Microsoft Edge</b> or <b>Chrome</b>.</p><ol class="steps"><li><b>Edge:</b> open the menu (⋯), choose <b>More tools</b> or <b>Apps</b>, then <b>Install this site as an app</b>.</li><li><b>Chrome:</b> open the menu (⋮), choose <b>Cast, save and share</b>, then <b>Install page as app</b>.</li><li>Open <b>DiyLibrary</b> from the Start menu. Right-click its icon to pin it to the taskbar.</li></ol>`:ios?`<ol class="steps"><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`:`<ol class="steps"><li>Open the browser menu (⋮ in Chrome, ⋯ in Edge).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Confirm. DiyLibrary opens full screen with its own icon.</li></ol>`}<div class="row" style="justify-content:flex-end"><button type="button" class="pri" id="tx">Got it</button></div>`);$('#tx').onclick=closeDlg}
 
 /* =========================== 23 · Voice search =========================== */
 {const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){$('#qscan').insertAdjacentHTML('beforebegin','<button type="button" class="fbtn" id="qmic" aria-label="Search by voice" title="Search by voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>');
@@ -2893,7 +3007,8 @@ let scanGo;
   const good=()=>!!qr()||dig.length>=8&&dig.length<=40;
   const reset=()=>{raw=dig='';n=0;clearTimeout(timer)};
   const speed=()=>n>1?(tl-t0)/(n-1):0;
-  function finish(now){const code=qr()?raw:dig,box=boxes().includes(el)?el:null,old=before;reset();clearTimeout(idle);doneAt=now??performance.now();if(box){box.value=box.id==='hsin'?'':old;if(box.classList.contains('dk-in'))box.dispatchEvent(new Event('input',{bubbles:true}));if(box.id!=='hsin')box.blur();if(box.id==='q')renderLib()}scanGo(code)}
+  let lastC='',lastAt=-1e9;
+  function finish(now){const at=now??performance.now();if(!qr()&&dig!==lastC&&lastC.includes(dig)&&at-lastAt<1500){reset();doneAt=at;return}lastC=dig;lastAt=at;const code=qr()?raw:dig,box=boxes().includes(el)?el:null,old=before;reset();clearTimeout(idle);doneAt=now??performance.now();if(box){box.value=box.id==='hsin'?'':old;if(box.classList.contains('dk-in'))box.dispatchEvent(new Event('input',{bubbles:true}));if(box.id!=='hsin')box.blur();if(box.id==='q')renderLib()}scanGo(code)}
   scanGo=function(code){if(!loaded){waiting=code;toast('Opening the book when your library is ready…');return}
     const m=/[?&]book=([0-9a-f-]{36})/i.exec(code);
     if(!$('#ov').hidden){if($('#au-in')){auditHit(code);return}
@@ -2902,6 +3017,7 @@ let scanGo;
     if(!$('#desk').hidden){closePanel();const b=m&&books.find(x=>x.id===m[1].toLowerCase());deskHit(b?bookCode(b):code);return}
     if(!$('#pd').hidden)closePatron();
     if(m){const b=books.find(x=>x.id===m[1].toLowerCase());if(b)openBook(b);else toast('This label is not from your library');return}
+    {const x=boxByCode(code);if(x){closePanel();openBox(x.id);return}}
     code=readCode(code);const L=findByCode(code);
     if(!L.length&&formOpen()){const E=$('#bf').elements,isb=normIsbn(code);
       if(E.title.value.trim()||$('#bf').classList.contains('itemmode')){if(E.isbn.value.trim()&&E.isbn.value.trim()!==isb.code)toast('Save this one first, then scan the next');else{E.isbn.value=isb.code;toast('Barcode added')}}else handleCode(code);return}
@@ -2911,13 +3027,13 @@ let scanGo;
   document.addEventListener('dl-loaded',()=>{if(waiting){const c=waiting;waiting='';scanGo(c)}});
   /* one character from the scanner */
   function add(e,ch,d,now){const box=boxes().includes(e.target);
-    if(!n||now-tl>(box?90:600)||el!==e.target){reset();t0=now;el=e.target;before=box?e.target.value:''}
+    if(!n||now-tl>(box?90:600)||el!==e.target&&(box||boxes().includes(el))){reset();t0=now;el=e.target;before=box?e.target.value:''}
     tl=now;n++;raw+=ch;dig+=d||(/^x$/i.test(ch)&&dig.length===9?'X':'');clearTimeout(timer);
     /* the full code of a book is in: open it now, do not wait for Enter */
-    if(loaded&&dig.length>=13&&/^\d{13}$/.test(dig.slice(-13))&&(!box||speed()<60)){const c=dig.slice(-13);if(findByCode(c).length||patByCode(c)){dig=c;if(!qr()){e.preventDefault?.();finish(now);return}}}
+    if(loaded&&dig.length>=13&&/^\d{13}$/.test(dig.slice(-13))&&(!box||speed()<60)){const c=dig.slice(-13);if(findByCode(c).length||patByCode(c)||boxByCode(c)){dig=c;if(!qr()){e.preventDefault?.();finish(now);return}}}
     /* no Enter at the end: wait until the typing stops */
-    if(good()&&(!box||speed()<60))timer=setTimeout(()=>finish(),Math.min(800,Math.max(140,speed()*3+40)))}
-  const busy=()=>!signed||guest||!$('#camov').hidden;
+    if(good()&&(!box||speed()<60)){const w=Math.min(800,Math.max(140,speed()*3+40));timer=setTimeout(()=>{/* a short pause in the middle of a code: wait for the rest unless it already is a known code */if(w<700&&!qr()&&!findByCode(readCode(dig)).length&&!patByCode(dig)&&!boxByCode(dig))timer=setTimeout(()=>finish(),700-w);else finish()},w)}}
+  const busy=()=>!signed||guest||!$('#camov').hidden||!$('#shot').hidden;
   /* the test window only listens */
   let tt=null;const testing=e=>{if(!$('#sct'))return false;if(e.target.closest?.('#sct button')&&!keys.length&&(e.key==='Enter'||e.key===' '||e.key==='Tab'))return false;
     const now=e.timeStamp;if(keys.length&&now-keys.at(-1).t>1200){keys=[];tt.txt=''}tt=tt||{txt:''};
@@ -2961,24 +3077,24 @@ Object.assign(AR,{'All':'الكل','Books':'الكتب','Items':'الأغراض'
 }
 
 /* ===== Scan desk: full-screen mode for a handheld scanner ===== */
-var closeDesk,deskHit;
+var closeDesk,deskHit,openDeskBox;
 {
-const D=$('#desk'),MODES={look:['Look up','See the book. Nothing changes.'],auto:['Out / back','First scan: out. Next scan: back.'],lend:['Lend','Choose who, then scan the books.'],ret:['Return','Check lent books back in.'],move:['Move','Put books on another shelf.']};
+const D=$('#desk'),MODES={look:['Look up','See the book. Nothing changes.'],auto:['Out / back','First scan: out. Next scan: back.'],lend:['Lend','Choose who, then scan the books.'],ret:['Return','Check lent books back in.'],move:['Move','To another shelf or into a box.'],check:['Stock check','Scan everything, find what is missing.']};
 let mode='look',who='',due='',toS='',toR='',cur=null,rows=[],n={},Q=Promise.resolve(),last={},ac=null,behind=false;
 const at=b=>[b.shelf&&'Shelf '+b.shelf,b.row&&'Row '+b.row,b.col&&'Col '+b.col].filter(Boolean).join(' · ');
 const live=b=>books.find(x=>x.id===b?.id)||b;
 function beep(ok){if(LS.get('dl_beep','1')!=='1')return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=ok?1250:230;o.type=ok?'sine':'square';g.gain.setValueAtTime(ok?.16:.09,t);g.gain.exponentialRampToValueAtTime(.001,t+(ok?.12:.4));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+(ok?.13:.42))}catch{}}
 /* the pages behind are not redrawn while the desk is open: that keeps every scan quick */
 {const _ra=renderAll;renderAll=function(){if(!D.hidden){behind=true;paintCard();paintRows();return}_ra()}}
-function openDesk(m){if(!signed||guest)return;closeDlg();closePanel();if(!$('#pd').hidden)closePatron();mode=MODES[m]?m:'look';adding=null;waitL=[];cur=null;rows=[];n={};last={};due=due||plusDays(14);
+function openDesk(m){if(!signed||guest)return;closeDlg();closePanel();if(!$('#pd').hidden)closePatron();mode=MODES[m]?m:'look';toBox=null;ckMiss=null;adding=null;waitL=[];cur=null;rows=[];n={};last={};due=due||plusDays(14);
   D.innerHTML=`<header><h2>Scan desk</h2><span class="dk-n" aria-live="polite"></span><label class="dk-ck"><input type="checkbox" id="dk-snd" ${LS.get('dl_beep','1')==='1'?'checked':''}>Sound</label><label class="dk-ck"><input type="checkbox" id="dk-auto" ${LS.get('dl_desk','')==='1'?'checked':''}>Open when I enter the website</label><button type="button" id="dk-x">Close</button></header>
   <nav role="group" aria-label="What a scan does">${Object.entries(MODES).map(([k,[l,t]])=>`<button type="button" data-dm="${k}"><b>${l}</b><small>${t}</small></button>`).join('')}</nav>
-  <p class="hs-focus" hidden>Click this page once so the scanner can write here.</p><div class="dk-set"></div><main><section class="dk-card" aria-live="polite"></section><section class="dk-log"><h3>This session</h3><div class="dk-rows"></div></section></main>`;
+  <p class="hs-focus" hidden>Click this page once so the scanner can write here.</p><div class="dk-set"></div><main><div class="dk-main"><section class="dk-card" aria-live="polite"></section><div class="dk-x"></div></div><section class="dk-log"><h3>This session</h3><div class="dk-rows"></div></section></main>`;
   D.hidden=false;document.body.style.overflow='hidden';document.activeElement?.blur?.();paint();focusNote();codeIndex()}
 closeDesk=function(){D.hidden=true;D.innerHTML='';document.body.style.overflow='';if(behind){behind=false;setTimeout(()=>renderAll(),30)}};
 function paint(){D.querySelectorAll('[data-dm]').forEach(b=>{b.classList.toggle('on',b.dataset.dm===mode);b.setAttribute('aria-pressed',b.dataset.dm===mode)});
   D.querySelector('.dk-set').innerHTML=mode==='lend'?lendSet()
-    :mode==='move'?`<label>Shelf<input class="dk-in" id="dk-s" list="dk-sl" value="${esc(toS)}" autocomplete="off"></label><datalist id="dk-sl">${allShelves().map(s=>`<option value="${esc(s)}">`).join('')}</datalist><label>Row<input class="dk-in" id="dk-r" value="${esc(toR)}" autocomplete="off"></label>`:'';
+    :mode==='move'?moveSet():mode==='auto'?autoSet():mode==='check'?ckSet():'';
   if(mode==='lend')paintPeople();paintCard();paintRows()}
 
 /* ----- who borrows: search saved people by name, phone, email or ID, or add someone new ----- */
@@ -3015,21 +3131,55 @@ D.addEventListener('click',e=>{const t=e.target.closest('[data-dp],[data-dd]');i
   if(k==='cancel'){adding=null;paint();return}
   if(k==='new'){const q=D.querySelector('#dk-p').value.trim(),num=/^[\d\s+()٠-٩-]+$/.test(q);adding={n:num?'':q,p:num?q:''};paint();D.querySelector(`#dk-f [name=${adding.n?'p':'n'}]`).focus();return}
   chosen(k)});
-function paintCard(){const el=D.querySelector('.dk-card');if(!el)return;
-  if(!cur){el.className='dk-card idle';el.innerHTML=`<div class="dk-bars" aria-hidden="true">${[3,1,2,4,1,3,1,2,1,4,2,1,3,1,2].map(w=>`<i style="width:${w*3}px"></i>`).join('')}</div><h2>Scan a book</h2><p class="mut">${mode==='lend'&&!who?'Choose who is borrowing, or scan the book first.':mode==='move'&&!toS?'Write the shelf first, then scan the books.':'Use the ISBN on the book or your printed label.'}</p>`;return}
+/* ----- where things go when they are taken out ----- */
+let outTo='',toBox=null;
+const autoSet=()=>trackOK===false?'':`<div class="whr"><b>Taking things to</b><div><button type="button" class="sm ${outTo?'':'on'}" data-to="">Not said</button>${placeChips(outTo,'data-to')}</div></div>`;
+const moveSet=()=>`<label>Shelf<input class="dk-in" id="dk-s" list="dk-sl" value="${esc(toS)}" autocomplete="off"></label><datalist id="dk-sl">${allShelves().map(s=>`<option value="${esc(s)}">`).join('')}</datalist><label>Row<input class="dk-in" id="dk-r" value="${esc(toR)}" autocomplete="off"></label>${trackOK===false||!BX.length?'':`<label>Or into a box<select id="dk-bx"><option value="">No box</option>${BX.map(x=>`<option value="${esc(x.id)}" ${toBox?.id===x.id?'selected':''}>${esc([x.name,x.room].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`}`;
+openDeskBox=function(x){openDesk('move');toBox=x;paint()};
+D.addEventListener('click',async e=>{const t=e.target.closest('[data-to],[data-cpl]');if(!t)return;t.blur();if('to' in t.dataset){outTo=t.dataset.to==='__new'?await askPlace():t.dataset.to;paint();return}
+  const b=cur?.b&&live(cur.b),p=t.dataset.cpl==='__new'?await askPlace():t.dataset.cpl;if(b&&p){setPlace(b,p).catch(()=>{});cur.sub=p;paintCard();paintRows()}});
+D.addEventListener('change',e=>{if(e.target.id==='dk-bx'){toBox=BX.find(x=>x.id===e.target.value)||null;e.target.blur();cur=null;paint()}});
+/* a box label was scanned */
+function hitBox(x){const I=inBox(x),r={who:x.name,msg:x.name,cls:'in'};rows.unshift(r);if(mode==='move'){toBox=x;r.sub='Now scan what goes inside.';paint()}else{r.sub=plural(I.length,'thing')+' inside'+(x.room?' · '+x.room:'');r.list=I}show(r,true)}
+/* ----- stock check: scan everything, see what is missing. It is kept on this device until you finish. ----- */
+const CKK='dl_ck';let CK=null,ckMiss=null;const ckLoad=()=>{const c=jget(CKK,null);CK=c&&c.me===me?c:null},ckKeep=()=>{try{CK?localStorage.setItem(CKK,JSON.stringify(CK)):localStorage.removeItem(CKK)}catch{}};
+const ckIn=b=>{const[k,v]=[CK.k,CK.v];return k==='all'||(k==='s'?shelfOf(b)===v:k==='f'?b.folder===v:k==='b'?tr(b).box_id===v:k==='items'?tagsOf(b).includes('item'):!tagsOf(b).includes('item'))};
+const ckAway=b=>!!b.borrowedBy||isOff(b);
+const ckStat=()=>{const A=books.filter(ckIn),F=A.filter(b=>CK.found[b.id]),M=A.filter(b=>!CK.found[b.id]&&!ckAway(b));return{F,M,away:A.filter(b=>!CK.found[b.id]&&ckAway(b)),n:F.length+M.length}};
+function ckSet(){ckLoad();if(ckMiss)return '';if(!CK){const o=(k,l)=>`<option value="${esc(k)}">${esc(l)}</option>`;return `<label>What do you want to check?<select id="ck-s">${o('all|','Everything ('+books.length+')')}${o('books|','All books')}${o('items|','All items')}<optgroup label="A shelf">${allShelves().map(s=>o('s|'+s,'Shelf '+s)).join('')}</optgroup><optgroup label="A collection">${folders.map(f=>o('f|'+f.id,f.name)).join('')}</optgroup>${BX.length?`<optgroup label="A box">${BX.map(x=>o('b|'+x.id,x.name)).join('')}</optgroup>`:''}</select></label><button type="button" class="pri" id="ck-go" style="align-self:end">Start the check</button>`}
+  const s=ckStat(),p=s.n?Math.round(s.F.length/s.n*100):0;return `<div class="ckp"><div><b dir="auto">${esc(CK.l)}</b><span>${s.F.length} of ${s.n} found${s.away.length?` · ${s.away.length} lent or out, not expected`:''}</span></div><i><u style="width:${p}%"></u></i></div><button type="button" class="pri" id="ck-end">Finish</button><button type="button" class="ghost" id="ck-x">Cancel</button>`}
+function ckList(){if(mode!=='check')return '';if(ckMiss)return `<div class="ckr"><h2>${ckMiss.M.length?plural(ckMiss.M.length,'thing')+' missing':'Everything was found'}</h2><p class="mut">${ckMiss.F} found in “${esc(ckMiss.l)}”.</p>${ckMiss.M.length?`<div class="row" style="gap:8px;justify-content:center"><button type="button" class="pri" id="ck-tag">Mark them as missing</button><button type="button" id="ck-csv">Download the list</button><button type="button" class="ghost" id="ck-done">Done</button></div>`:'<div class="row" style="justify-content:center"><button type="button" class="pri" id="ck-done">Done</button></div>'}<div class="ckm">${ckMiss.M.map(b=>ckRow(b)).join('')}</div></div>`;
+  if(!CK)return '';const M=ckStat().M;return M.length?`<div class="ckm"><h3>Still to find: ${M.length}</h3>${M.slice(0,40).map(b=>ckRow(b,1)).join('')}${M.length>40?`<p class="mut small">and ${M.length-40} more</p>`:''}</div>`:'<div class="ckm"><h3>All found. Press Finish.</h3></div>'}
+const ckRow=(b,tick)=>`<div class="trow">${cover(b,30)}<div style="flex:1;min-width:0"><b dir="auto">${esc(b.title)}</b><small dir="auto">${esc(locStr(b)||'No place set')}</small></div>${tick?`<button type="button" class="sm" data-ckf="${esc(b.id)}">I see it</button>`:''}</div>`;
+function hitCheck(r,L){ckMiss=null;ckLoad();if(!CK){r.b=L[0];r.msg='Press “Start the check” first';r.cls='wait';show(r,false);return}
+  const b=L.find(x=>ckIn(x)&&!CK.found[x.id])||L.find(x=>!CK.found[x.id]&&!ckIn(x))||L[0];r.b=b;if(CK.found[b.id]){r.msg='Already counted';show(r,true);return}
+  if(!ckIn(b)){r.msg='Does not belong here';r.sub=locStr(b)?'Its place: '+locStr(b):'It has no place set';r.cls='wait';show(r,false);return}
+  CK.found[b.id]=Date.now();ckKeep();r.msg='Found';if(ckAway(b)){r.sub=b.borrowedBy?'It was marked as lent to '+b.borrowedBy:'It was marked as out of the shelf';r.cls='wait'}else r.sub=locStr(b);D.querySelector('.dk-set').innerHTML=ckSet();show(r,true)}
+D.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='ck-go'){const s=$('#ck-s'),[k,...v]=s.value.split('|');CK={me,k,v:v.join('|'),l:s.selectedOptions[0].textContent.replace(/ \(\d+\)$/,''),t:Date.now(),found:{}};ckKeep();cur=null;paint();return}
+  if(t.dataset.ckf){CK.found[t.dataset.ckf]=Date.now();ckKeep();cur=null;beep(true);paint();return}
+  if(t.id==='ck-x'){if(await ask('Stop this check?','What you scanned in this check is forgotten.',null,'Stop',true)){CK=null;ckKeep();cur=null;paint()}return}
+  if(t.id==='ck-end'){const s=ckStat();if(s.M.length&&!await ask('Finish the check?',`${plural(s.M.length,'thing')} not scanned yet.`,null,'Finish'))return;ckMiss={M:s.M,F:s.F.length,l:CK.l};const F=s.F,at=CK.found;CK=null;ckKeep();cur=null;paint();
+    if(trackOK){const R=F.map(b=>({book_id:b.id,owner:me,last_seen:new Date(at[b.id]).toISOString()}));F.forEach((b,i)=>{TR.set(b.id,{...tr(b),book_id:b.id,last_seen:R[i].last_seen});addEv(b,'seen','')});try{await freshReady();for(let i=0;i<R.length;i+=200){const {error}=await sb.from('dl_track').upsert(R.slice(i,i+200));if(error)throw error}fastPut()}catch{toast('The check could not be saved to the history')}}
+    for(const b of F.filter(b=>hasTag(b,'missing')))quick(b,x=>({tags:tagsAll(x).filter(t=>t.toLowerCase()!=='missing').join(', ')}),'Found again').catch(()=>{});return}
+  if(t.id==='ck-done'){ckMiss=null;paint();return}
+  if(t.id==='ck-csv'){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;dl('missing.csv','\ufeff'+[['Name','Author','Place','Collection'],...ckMiss.M.map(b=>[b.title,b.authors,locStr(b),fname(b.folder)])].map(r=>r.map(q).join(',')).join('\n'),'text/csv');return}
+  if(t.id==='ck-tag'){t.disabled=true;let n=0;for(const b of ckMiss.M)try{await quick(b,x=>({tags:[...new Set([...tagsAll(x),'missing'])].join(', ')}),'Marked as missing');n++}catch{break}toast(n===ckMiss.M.length?plural(n,'thing')+' marked as missing':'Some could not be saved. Try again.');t.disabled=n===ckMiss.M.length}});
+function paintCard(){const el=D.querySelector('.dk-card');if(!el)return;D.querySelector('.dk-x').innerHTML=ckList();el.hidden=mode==='check'&&!!ckMiss;
+  if(!cur){el.className='dk-card idle';el.innerHTML=`<div class="dk-bars" aria-hidden="true">${[3,1,2,4,1,3,1,2,1,4,2,1,3,1,2].map(w=>`<i style="width:${w*3}px"></i>`).join('')}</div><h2>Scan a book</h2><p class="mut">${mode==='lend'&&!who?'Choose who is borrowing, or scan the book first.':mode==='check'?(CK?'Scan every thing you see. The order does not matter.':'Choose what to check, then press Start.'):mode==='move'&&toBox?'Everything you scan goes into “'+esc(toBox.name)+'”.':mode==='move'&&!toS?'Write the shelf, choose a box, or scan a box label.':'Use the ISBN on the book or your printed label.'}</p>`;return}
   const b=cur.b&&live(cur.b);el.className='dk-card '+(cur.cls||'');
   el.innerHTML=`<div class="dk-msg"><b>${esc(cur.msg)}</b>${cur.sub?`<span dir="auto">${esc(cur.sub)}</span>`:''}</div>${b?`<div class="dk-b">${cover(b,190)}<div><h2 dir="auto">${esc(b.title||'Untitled')}</h2><p class="dk-au" dir="auto">${esc(b.authors||'')}</p>
-    <div class="dk-loc"><small>Place</small><b>${esc(at(b)||'No shelf set')}</b></div>
-    <p class="dk-st">${b.borrowedBy?`<span class="pill bw">Lent to ${esc(b.borrowedBy)}${b.dueOn?' · due '+esc(fmtD(b.dueOn)):''}</span>`:isOff(b)?'<span class="pill off">Out of shelf</span>':'<span class="pill ok">On the shelf</span>'}${overdue(b)?'<span class="pill bw">Overdue</span>':''}${b.reservedFor?`<span class="pill rs">On hold for ${esc(b.reservedFor)}</span>`:''}</p>
-    <div class="row dk-act">${cur.force?`<button type="button" class="pri" data-da="force">${cur.force}</button>`:''}${b.borrowedBy?'<button type="button" data-da="ret">Return</button>':`<button type="button" data-da="shelf">${isOff(b)?'Put back on shelf':'Take off shelf'}</button>`}<button type="button" data-da="open">Open the book</button></div></div></div>`
-    :cur.code?`<div class="row dk-act"><button type="button" class="pri" data-da="add">Add it to the library</button></div>`:''}`}
+    <div class="dk-loc"><small>Place</small><b>${esc([boxOf(b)&&'Box: '+boxOf(b).name,at(b)].filter(Boolean).join(' · ')||'No shelf set')}</b></div>
+    <p class="dk-st">${b.borrowedBy?`<span class="pill bw">Lent to ${esc(b.borrowedBy)}${b.dueOn?' · due '+esc(fmtD(b.dueOn)):''}</span>`:isOff(b)?offHTML(b):'<span class="pill ok">On the shelf</span>'}${overdue(b)?'<span class="pill bw">Overdue</span>':''}${b.reservedFor?`<span class="pill rs">On hold for ${esc(b.reservedFor)}</span>`:''}</p>
+    <div class="row dk-act">${cur.force?`<button type="button" class="pri" data-da="force">${cur.force}</button>`:''}${b.borrowedBy?'<button type="button" data-da="ret">Return</button>':`<button type="button" data-da="shelf">${isOff(b)?'Put back on shelf':'Take off shelf'}</button>`}<button type="button" data-da="open">Open the book</button></div>${isOff(b)&&mode!=='check'&&trackOK!==false?`<div class="whr"><b>Where is it now?</b><div>${placeChips(placeOf(b),'data-cpl')}</div></div>`:''}</div></div>`
+    :cur.list?`<div class="dk-ls">${cur.list.map(b=>ckRow(b)).join('')||'<p class="mut">Nothing in this box yet.</p>'}</div>`:cur.code?`<div class="row dk-act"><button type="button" class="pri" data-da="add">Add it to the library</button></div>`:''}`}
 function paintRows(){const el=D.querySelector('.dk-rows');if(!el)return;
   D.querySelector('.dk-n').textContent=Object.entries({scanned:'scanned',out:'out',back:'back',lent:'lent',ret:'returned',moved:'moved'}).filter(([k])=>n[k]).map(([k,l])=>n[k]+' '+l).join(' · ');
   el.innerHTML=rows.slice(0,60).map((r,i)=>`<div class="trow trk-r ${r.cls||''}">${r.b?cover(live(r.b),30):''}<div style="flex:1;min-width:0"><b dir="auto">${esc(r.b?live(r.b).title:r.who||r.code)}</b><small dir="auto">${esc([r.msg,r.sub].filter(Boolean).join(' · '))}</small></div>${r.undo?`<button type="button" class="sm" data-du="${i}">Undo</button>`:''}</div>`).join('')||'<p class="mut small">Every scan is listed here.</p>'}
 const show=(r,ok)=>{Object.assign(r,{cls:r.cls||(ok?'in':'bad')});cur=r;beep(ok);paintCard();paintRows()};
 const fail=r=>{r.msg='Not saved';r.sub='Check your connection and scan it again.';r.cls='bad';r.undo=null;last={};beep(false);paintCard();paintRows()};
 /* quick ones: shown and beeped first, saved behind */
-function shelfTo(r,on){const b=r.b;setShelf(b,on).catch(()=>fail(r));n[on?'back':'out']=(n[on?'back':'out']||0)+1;r.msg=on?'Back on the shelf':'Out of shelf';r.sub=on?at(b):'';r.cls=on?'in':'out';r.undo=()=>{setShelf(b,!on).catch(()=>fail(r));n[on?'back':'out']--}}
+function shelfTo(r,on){const b=r.b;setShelf(b,on,outTo).catch(()=>fail(r));n[on?'back':'out']=(n[on?'back':'out']||0)+1;r.msg=on?'Back on the shelf':'Out of shelf';r.sub=on?locStr(b):outTo;r.cls=on?'in':'out';r.undo=()=>{setShelf(b,!on).catch(()=>fail(r));n[on?'back':'out']--}}
 async function giveBack(r){const b=live(r.b),late=overdue(b),from=b.borrowedBy;r.msg='Saving…';show(r,true);await saveBook({...b,borrowedBy:'',borrowedOn:'',dueOn:'',patronId:'',lentTo:''},b.id);n.ret=(n.ret||0)+1;r.msg='Returned'+(late?' late':'');r.sub=[from,at(b)].filter(Boolean).join(' · ');r.cls='in';r.force='';r.b=live(b);paintCard();paintRows()}
 async function lendTo(r,sure){const p=patrons.find(x=>x.id===who),b=live(r.b);if(!p){r.msg='Now choose who is borrowing';r.sub='It is lent as soon as you choose.';r.cls='wait';if(!waitL.includes(r))waitL.push(r);show(r,true);return}
   const st=patronStats(p),out=books.filter(x=>x.patronId===p.id&&x.borrowedBy).length,warn=[];
@@ -3037,12 +3187,14 @@ async function lendTo(r,sure){const p=patrons.find(x=>x.id===who),b=live(r.b);if
   if(warn.length&&!sure){r.msg='Check before lending';r.sub=warn.join(' · ');r.cls='bad';r.force='Lend anyway';r.go=()=>lendTo(r,true);show(r,false);return}
   r.force='';r.cls='in';r.msg='Saving…';r.sub='';show(r,true);const d={...b,borrowedBy:p.name,patronId:p.id,borrowedOn:today(),dueOn:due};if(b.reservedFor===p.name){d.reservedFor='';d.reservedOn=''}
   await saveBook(d,b.id);n.lent=(n.lent||0)+1;r.msg='Lent to '+p.name;r.sub=due?'Due back '+fmtD(due):'';r.b=live(b);paintCard();paintRows()}
-deskHit=function(raw){const pt=patByCode(raw);
+deskHit=function(raw){{const x=boxByCode(raw);if(x){hitBox(x);return}}const pt=patByCode(raw);
   if(pt){mode='lend';if(waitL.length){chosen(pt.id);return}who=pt.id;adding=null;paint();const out=books.filter(x=>x.patronId===pt.id&&x.borrowedBy).length;const r={who:pt.name,msg:pt.name,sub:out?plural(out,'book')+' out now. Scan the books to lend.':'Scan the books to lend.',cls:'in'};rows.unshift(r);show(r,true);return}
   const code=readCode(raw),now=Date.now();if(last.code===code&&last.mode===mode&&now-last.t<1200){last.t=now;return}last={code,t:now,mode};
   const m=mode,r={code};n.scanned=(n.scanned||0)+1;rows.unshift(r);const L=findByCode(code);
   if(!L.length){r.msg='Not in your library';r.sub=code;show(r,false);return}
   const inn=L.find(b=>!b.borrowedBy&&!isOff(b)),off=L.find(isOff),lent=L.find(b=>b.borrowedBy);
+  if(m==='check'){hitCheck(r,L);return}
+  if(m==='move'&&toBox){const b=r.b=L[0],x=toBox,o=boxOf(b);if(o?.id===x.id){r.msg='Already in this box';show(r,true);return}putIn(b,x).catch(()=>fail(r));n.moved=(n.moved||0)+1;r.msg='In “'+x.name+'”';r.sub=o?'was in '+o.name:x.room||'';r.undo=()=>{putIn(live(b),o||null).catch(()=>fail(r));n.moved--};show(r,true);return}
   if(m==='look'){r.b=L[0];r.msg='Found';r.sub=L.length>1?L.length+' copies':'';show(r,true);return}
   if(m==='auto'){r.b=inn||off||lent;if(r.b.borrowedBy){r.msg='This book is lent out';r.sub=r.b.borrowedBy;r.cls='bad';show(r,false);return}shelfTo(r,isOff(r.b));show(r,true);return}
   if(m==='move'){r.b=L[0];if(!toS.trim()){r.msg='Write the shelf first';show(r,false);return}const b=r.b,old={shelf:b.shelf,row:b.row,col:b.col},to={shelf:toS.trim(),row:toR.trim(),col:''};
@@ -3053,7 +3205,7 @@ deskHit=function(raw){const pt=patByCode(raw);
   r.msg='Saving…';cur=r;paintCard();paintRows();Q=Q.then(()=>m==='ret'?giveBack(r):lendTo(r)).catch(()=>fail(r))};
 D.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.id==='dk-x'){closeDesk();return}
-  if(t.dataset.dm){mode=t.dataset.dm;cur=null;last={};adding=null;waitL.forEach(r=>{r.msg='Not lent';r.sub='';r.cls=''});waitL=[];paint();t.blur();return}
+  if(t.dataset.dm){mode=t.dataset.dm;ckMiss=null;cur=null;last={};adding=null;waitL.forEach(r=>{r.msg='Not lent';r.sub='';r.cls=''});waitL=[];paint();t.blur();return}
   if(t.dataset.du){const r=rows[+t.dataset.du],f=r.undo;if(!f)return;r.undo=null;r.msg='Undone';r.sub='';r.cls='';f();last={};paintCard();paintRows();return}
   const a=t.dataset.da,r=cur;if(!a||!r)return;const b=r.b&&live(r.b);t.blur();
   if(a==='open')openBook(b);
@@ -3070,12 +3222,155 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-desk]');if
 {let once=false;document.addEventListener('dl-loaded',()=>{if(once)return;once=true;if(LS.get('dl_desk','')==='1')openDesk('look')},true)}
 }
 
+/* ===== tracking: storage ===== */
+const pendT=new Map();let tkAt=0,tkBusy=false;const HC=new Map(),RC=new Map();
+const noTable=e=>/^(42P01|PGRST205)$/.test(e?.code||'')||/schema cache|does not exist/i.test(e?.message||'');
+async function loadTrack(){if(!me||guest||tkBusy||trackOK===false&&Date.now()-tkAt<60000)return;const uid=me;tkAt=Date.now();tkBusy=true;
+  try{const [a,b]=await Promise.all([sb.from('dl_track').select('*').eq('owner',me),sb.from('dl_boxes').select('*').eq('owner',me)]);if(uid!==me)return;
+    if(a.error||b.error){if(noTable(a.error||b.error)&&trackOK!==false){trackOK=false;renderAll()}return}
+    const m=new Map((a.data||[]).map(r=>[r.book_id,r]));for(const[id,p]of pendT)m.set(id,{...m.get(id),book_id:id,...p});const L=(b.data||[]).sort((x,y)=>(x.room||'~').localeCompare(y.room||'~')||x.name.localeCompare(y.name,undefined,{numeric:true}));
+    const same=trackOK&&JSON.stringify([[...m.values()],L])===JSON.stringify([[...TR.values()],BX]);TR=m;BX=L;trackOK=true;if(!same){fastPut();renderAll();if(location.hash==='#today')renderToday()}flushEv()}finally{tkBusy=false}}
+const setupMsg='One setup step is still needed before this can be saved.';
+function saveTrack(id,patch){if(trackOK===false){toast(setupMsg);return Promise.reject(new Error('setup'))}
+  if(document.body.classList.contains('offline')){toast('You’re offline. Connect to the internet to add or change things.');return Promise.reject(new Error('offline'))}
+  const old=TR.get(id)||{book_id:id},back={};for(const k in patch)back[k]=old[k]??(k==='place'?'':null);TR.set(id,{...old,...patch});const p={...pendT.get(id),...patch};pendT.set(id,p);if(pvB===id)renderPanel();softRender();
+  return freshReady().then(()=>sb.from('dl_track').upsert({book_id:id,owner:me,...patch})).then(({error})=>{if(error)throw error;fastPut();setTimeout(()=>{if(pendT.get(id)===p)pendT.delete(id)},4000)})
+    .catch(e=>{if(noTable(e))trackOK=false;if(pendT.get(id)===p)pendT.delete(id);TR.set(id,{...TR.get(id),...back});if(pvB===id)renderPanel();softRender();toast(noTable(e)?setupMsg:'Could not save. Check your connection and try again.');throw e})}
+/* history: kept on this device until it reaches the library, so nothing is lost on a bad connection */
+const EVQ='dl_evq';let evT=null,evBusy=false;
+function addEv(b,kind,detail){if(trackOK===false||!me)return;const e={id:newId(),owner:me,book_id:b.id,kind,detail:String(detail||'').slice(0,300),at:new Date().toISOString()};const Q=jget(EVQ,[]);Q.push(e);jset(EVQ,Q);const h=HC.get(b.id);if(h){h.unshift(e);if(pvB===b.id&&ptab==='hist')renderPanel()}clearTimeout(evT);evT=setTimeout(flushEv,600)}
+async function flushEv(){if(evBusy||!me||!trackOK||!fresh)return;const L=jget(EVQ,[]).filter(e=>e.owner===me).slice(0,200);if(!L.length)return;evBusy=true;let done=[];
+  try{const {error}=await sb.from('dl_events').upsert(L,{onConflict:'id',ignoreDuplicates:true});if(!error)done=L.map(e=>e.id);
+    else if(error.code)for(const e of L){const r=await sb.from('dl_events').upsert(e,{onConflict:'id',ignoreDuplicates:true});if(!r.error||/^(23|42501|22)/.test(r.error.code||''))done.push(e.id);else break}}catch{}
+  evBusy=false;if(done.length){const S=new Set(done);jset(EVQ,jget(EVQ,[]).filter(e=>!S.has(e.id)));if(jget(EVQ,[]).some(e=>e.owner===me))evT=setTimeout(flushEv,500)}}
+/* ----- places ----- */
+const PLACES=['With me','Car','Office','Bedroom','Living room','Kitchen'];
+const placeList=()=>{const c={};for(const r of TR.values())if(r.place)c[r.place]=(c[r.place]||0)+1;return [...new Set([...jget('dl_places',[]),...Object.keys(c).sort((a,b)=>c[b]-c[a]),...PLACES])].slice(0,10)};
+const placeChips=(cur,attr)=>placeList().map(p=>`<button type="button" class="sm ${p===cur?'on':''}" ${attr}="${esc(p)}">${esc(p)}</button>`).join('')+`<button type="button" class="sm" ${attr}="__new">Other…</button>`;
+async function askPlace(){const v=await ask('Where is it?','For example: car, office, my bag, at the repair shop.','','Save');if(!v)return '';const n=v.slice(0,80);jset('dl_places',[n,...jget('dl_places',[]).filter(x=>x!==n)].slice(0,6));return n}
+const setPlace=(b,p)=>{const w=saveTrack(b.id,{place:p,...(tr(b).out_since?{}:{out_since:new Date().toISOString()})});return w.then(()=>addEv(b,'place',p))};
+/* ----- boxes ----- */
+const boxCode=x=>{let h=2166136261;for(const c of 'box'+x.id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const d='27'+String(h%10000000000).padStart(10,'0');return d+eanCheck(d)};
+const boxByCode=c=>{const d=String(c||'').replace(/\D/g,'');return /^27\d{11}$/.test(d)?BX.find(x=>boxCode(x)===d):null};
+const inBox=x=>books.filter(b=>tr(b).box_id===x.id);
+const putIn=(b,x)=>saveTrack(b.id,{box_id:x?x.id:null}).then(()=>addEv(b,'box',x?x.name:''));
+async function boxForm(x){const v=await dlgForm(x?'Edit box':'New box',`<label class="fl">Name<input name="name" required maxlength="120" value="${esc(x?.name||'')}" placeholder="For example: Winter clothes"></label><label class="fl">Room<input name="room" maxlength="80" list="bx-rooms" value="${esc(x?.room||'')}" placeholder="For example: Storage room"></label><datalist id="bx-rooms">${[...new Set(BX.map(b=>b.room).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('')}</datalist><label class="fl">Note (optional)<input name="note" maxlength="500" value="${esc(x?.note||'')}"></label>`,'Save');
+  if(!v||!String(v.name||'').trim())return null;const row={id:x?.id||newId(),owner:me,name:v.name.trim(),room:String(v.room||'').trim(),note:String(v.note||'').trim()};
+  try{await freshReady();const {error}=await sb.from('dl_boxes').upsert(row);if(error)throw error}catch(e){if(noTable(e))trackOK=false;toast(noTable(e)?setupMsg:'Could not save. Check your connection and try again.');return null}
+  BX=[...BX.filter(b=>b.id!==row.id),{...x,...row}].sort((a,b)=>(a.room||'~').localeCompare(b.room||'~')||a.name.localeCompare(b.name,undefined,{numeric:true}));fastPut();renderAll();toast('Box saved');return row}
+function openBox(id){const x=BX.find(b=>b.id===id);if(!x)return;const L=inBox(x);
+  openDlg(`<div class="bx-h"><span class="bx-i">${BXI}</span><div><h3 dir="auto">${esc(x.name)}</h3><p class="mut small" dir="auto">${esc([x.room,x.note].filter(Boolean).join(' · ')||'No room set')}</p></div></div>
+  <div class="row" style="gap:8px;margin:12px 0"><button type="button" class="pri" id="bx-scan">Scan things into it</button><button type="button" id="bx-lab">Print label</button><button type="button" id="bx-ed">Edit</button><button type="button" class="ghost danger" id="bx-del">Delete</button></div>
+  <label class="fl">Add without scanning<input id="bx-q" type="search" autocomplete="off" placeholder="Type the name of a thing"></label><div id="bx-add" class="tlist"></div>
+  <h3 style="margin:16px 0 4px">Inside: ${L.length}</h3><div class="tlist">${L.map(b=>`<div class="trow">${cover(b,34)}<button type="button" class="bx-t" data-bxo="${esc(b.id)}"><b dir="auto">${esc(b.title)}</b><small>${b.borrowedBy?'Lent to '+esc(b.borrowedBy):isOff(b)?'Out'+(placeOf(b)?' · '+esc(placeOf(b)):''):'In the box'}</small></button><button type="button" class="sm" data-bxr="${esc(b.id)}">Remove</button></div>`).join('')||'<p class="mut">Nothing in this box yet.</p>'}</div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="ghost" id="tx">Close</button></div>`,'bxd');
+  $('#tx').onclick=closeDlg;$('#bx-scan').onclick=()=>{closeDlg();openDeskBox(x)};$('#bx-lab').onclick=()=>boxLabels([x]);
+  $('#bx-ed').onclick=async()=>{closeDlg();await boxForm(x);openBox(id)};
+  $('#bx-del').onclick=async()=>{closeDlg();if(!await ask(`Delete “${x.name}”?`,'Only the box is deleted. The things inside stay in your library.',null,'Delete box',true)){openBox(id);return}const {error}=await sb.from('dl_boxes').delete().eq('id',id).eq('owner',me);if(error){toast('Could not delete');return}BX=BX.filter(b=>b.id!==id);for(const[k,r]of TR)if(r.box_id===id)TR.set(k,{...r,box_id:null});fastPut();renderAll();toast('Box deleted')};
+  const add=()=>{const q=$('#bx-q').value.trim().toLowerCase();$('#bx-add').innerHTML=q?books.filter(b=>tr(b).box_id!==id&&String(b.title).toLowerCase().includes(q)).slice(0,6).map(b=>`<div class="trow">${cover(b,30)}<div style="flex:1;min-width:0"><b dir="auto">${esc(b.title)}</b><small>${esc(locStr(b))}</small></div><button type="button" class="sm" data-bxa="${esc(b.id)}">Add</button></div>`).join('')||'<p class="mut small">Nothing found.</p>':''};$('#bx-q').oninput=add;
+  $('#dlg').onclick=async e=>{const t=e.target.closest('[data-bxo],[data-bxr],[data-bxa]');if(!t)return;if(t.dataset.bxo){closeDlg();openBook(books.find(b=>b.id===t.dataset.bxo));return}t.disabled=true;const b=books.find(y=>y.id===(t.dataset.bxr||t.dataset.bxa));try{await putIn(b,t.dataset.bxa?x:null);$('#dlg').onclick=null;openBox(id)}catch{t.disabled=false}}}
+const BXI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg>';
+function renderBoxes(){const el=$('#bx-body');if(!el||$('#v-boxes').hidden)return;
+  if(trackOK===false){el.innerHTML=`<div class="empty"><h3>One setup step is needed</h3><p class="mut">Boxes, history, places and warranties need a small addition to your database. After that, refresh this page.</p></div>`;return}
+  const g=new Map();BX.forEach(x=>{const r=x.room||'No room set';if(!g.has(r))g.set(r,[]);g.get(r).push(x)});
+  el.innerHTML=BX.length?[...g].map(([r,L])=>`<h3 class="avh"><span dir="auto">${esc(r)}</span> <small>${plural(L.length,'box','boxes')}</small></h3><div class="bx-g">${L.map(x=>{const I=inBox(x);return `<button type="button" class="bx-c" data-box="${esc(x.id)}"><span class="bx-i">${BXI}</span><span class="bx-n"><b dir="auto">${esc(x.name)}</b><small>${plural(I.length,'thing')}</small></span><span class="bx-v">${I.slice(0,5).map(b=>cover(b,30)).join('')}</span></button>`}).join('')}</div>`).join(''):`<div class="empty"><h3>No boxes yet</h3><p class="mut">Make a box, print its label and stick it on. Then scan the label to see everything inside without opening it.</p><button type="button" class="pri" data-bxnew="1">Make your first box</button></div>`}
+async function boxLabels(L){if(!L.length){toast('No boxes yet');return}try{await document.fonts?.ready}catch{}const PW=1654,PH=2339,cw=760,ch=470,mx=67,my=110,pages=[],F=(w,s)=>`${w} ${s}px Roboto,"Noto Kufi Arabic",Tahoma,sans-serif`;
+  for(let p=0;p*8<L.length;p++){const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,PW,PH);pages.push(c);
+    L.slice(p*8,p*8+8).forEach((b,i)=>{const X=mx+(i%2)*(cw+(PW-2*mx-2*cw)),Y=my+Math.floor(i/2)*(ch+60);x.strokeStyle='#999';x.setLineDash([10,8]);x.strokeRect(X,Y,cw,ch);x.setLineDash([]);x.fillStyle='#000';x.textAlign='center';let s=62;x.font=F(800,s);while(x.measureText(b.name).width>cw-70&&s>26)x.font=F(800,s-=2);x.fillText(b.name,X+cw/2,Y+90);x.font=F(500,34);x.fillText(b.room||'',X+cw/2,Y+142);
+      const code=boxCode(b),bits=eanBits(code),m=6,bx=X+(cw-bits.length*m)/2;for(let k=0;k<bits.length;k++)if(bits[k]==='1')x.fillRect(bx+k*m,Y+180,m,210);x.font=F(700,32);x.fillText(code,X+cw/2,Y+436);x.textAlign='left'})}
+  await pdfFromCanvases(pages,L.length===1?'box-label.pdf':'DiyLibrary-box-labels.pdf')}
+$('#v-shelves').insertAdjacentHTML('afterend',`<section id="v-boxes" class="view" hidden><div class="head"><div><h2>Boxes</h2><p class="mut" style="margin:0">Scan the label on a box to see what is inside.</p></div><div class="row" style="gap:8px"><button type="button" id="bx-all">Print all labels</button><button type="button" class="pri" data-bxnew="1">+ New box</button></div></div><div id="bx-body"></div></section>`);
+{const a=document.querySelector('.side nav a[href="#shelves"]');if(a)a.insertAdjacentHTML('afterend',`<a class="own" href="#boxes">${BXI}Boxes</a>`)}
+$('.smbar').insertAdjacentHTML('beforeend','<a class="btn" href="#boxes">Boxes</a>');$('#bx-all').onclick=()=>boxLabels(BX);
+document.addEventListener('click',async e=>{const n=e.target.closest('[data-bxnew]');if(n){const x=await boxForm();if(x)openBox(x.id);return}const c=e.target.closest('[data-box]');if(c)openBox(c.dataset.box)});
+/* ----- what happens to a thing is written to its history ----- */
+{const _sv=saveBook;saveBook=async function(d,id){const p=id?books.find(x=>x.id===id):null,was=p&&{off:isOff(p),l:[p.shelf,p.row,p.col].join('|')};const r=await _sv.apply(this,arguments);const b=books.find(x=>x.id===r);if(!b)return r;
+  if(!was)addEv(b,'added','');else{if(was.l!==[b.shelf,b.row,b.col].join('|'))addEv(b,'moved',[b.shelf&&'Shelf '+b.shelf,b.row&&'Row '+b.row,b.col&&'Column '+b.col].filter(Boolean).join(' · '));
+    if(was.off&&!isOff(b)&&trackOK){if(!b.borrowedBy)addEv(b,'back','');saveTrack(b.id,{place:'',out_since:null}).catch(()=>{})}}HC.delete(b.id);return r}}
+{const _q=quick;quick=function(b,f,what){return _q(b,f,what).then(()=>{if(/^Moved to /.test(what))addEv(b,'moved',what.slice(9))})}}
+{const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);renderBoxes()};addEventListener('hashchange',()=>setTimeout(renderBoxes,0));setTimeout(renderBoxes,0)}
+/* ----- history and papers inside the book window ----- */
+const EVN={out:['Taken off the shelf','off'],back:['Back on the shelf','in'],place:['Now at','off'],moved:['Moved','mv'],box:['Put in a box','mv'],added:['Added to the library','in'],seen:['Seen in a stock check','in'],lent:['Lent','bw'],ret:['Returned','in']};
+function histHTML(b){const E=HC.get(b.id);const L=[...(E||[]).map(e=>({k:e.kind,d:e.detail,t:Date.parse(e.at)}))];
+  for(const l of loans.filter(l=>l.book_id===b.id)){L.push({k:'lent',d:'to '+l.patron_name,t:Date.parse(l.created_at||l.out_on+'T08:00'),day:l.out_on});if(l.returned_on)L.push({k:'ret',d:'from '+l.patron_name,t:Date.parse(l.returned_on+'T20:00'),day:l.returned_on})}
+  if(b.added&&!L.some(x=>x.k==='added'))L.push({k:'added',d:'',t:+b.added});L.sort((a,c)=>c.t-a.t);
+  const o=L.filter(x=>x.k==='out').length,n=L.filter(x=>x.k==='lent').length,s=tr(b).last_seen;
+  const when=x=>new Date(x.day?x.day+'T12:00':x.t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+(x.day||x.k==='added'?'':', '+new Date(x.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));
+  return `<div class="facts"><div class="fact"><small>Taken out</small><b>${o} ${o===1?'time':'times'}</b></div><div class="fact"><small>Lent</small><b>${n} ${n===1?'time':'times'}</b></div><div class="fact"><small>Last seen in a check</small><b>${s?esc(new Date(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})):'Not yet'}</b></div></div>${E||trackOK===false?'':'<p class="mut small">Loading the history…</p>'}${trackOK===false?`<p class="mut small">${setupMsg}</p>`:''}
+  <ol class="tl">${L.map(x=>{const[a,c]=EVN[x.k]||[x.k,''];const t=x.k==='box'&&!x.d?'Taken out of its box':a;return `<li class="${c}"><b><span>${esc(t)}</span>${x.d?` <span dir="auto">${esc(x.d)}</span>`:''}</b><small>${esc(when(x))}</small></li>`}).join('')}</ol>`}
+async function loadHist(b){if(HC.has(b.id)||trackOK===false||!me)return;try{await freshReady();const {data,error}=await sb.from('dl_events').select('*').eq('book_id',b.id).eq('owner',me).order('at',{ascending:false}).limit(200);if(error)throw error;const S=new Set((data||[]).map(e=>e.id));HC.set(b.id,[...jget(EVQ,[]).filter(e=>e.book_id===b.id&&!S.has(e.id)),...(data||[])])}catch(e){if(noTable(e))trackOK=false;else return}if(pvB===b.id&&ptab==='hist')renderPanel()}
+const wLeft=b=>{const d=tr(b).warranty_until;return d?Math.round((Date.parse(d+'T00:00')-Date.parse(today()+'T00:00'))/864e5):null};
+function papHTML(b){const d=tr(b).warranty_until||'',n=wLeft(b),R=RC.get(b.id);
+  return `<div class="xcard"><b>Warranty</b><span class="small ${n!==null&&n<=30?'':'mut'}">${n===null?'No warranty date yet.':n<0?`Ended ${daysTxt(-n)} ago`:n===0?'Ends today':`${daysTxt(n)} left`}</span><div class="row" style="gap:8px"><input type="date" id="pw-d" aria-label="Warranty ends on" value="${esc(d)}" style="width:auto"><button type="button" class="sm" data-wy="1">1 year</button><button type="button" class="sm" data-wy="2">2 years</button>${d?'<button type="button" class="sm" id="pw-cal">Add to my calendar</button><button type="button" class="sm ghost" id="pw-x">Clear</button>':''}</div><small class="mut">${b.boughtOn?'Years are counted from the day you bought it, '+esc(fmtD(b.boughtOn))+'.':'Years are counted from today. Add the day you bought it in Edit to count from there.'}</small></div>
+  <div class="xcard"><b>Receipts</b><div class="phb"><span class="btn filebtn">Take photo<input type="file" id="pr-cam" accept="image/*" capture="environment" aria-label="Take a photo of the receipt"></span><span class="btn filebtn">Upload<input type="file" id="pr-up" accept="image/*" aria-label="Upload a receipt"></span></div>${R?`<div class="rcg">${R.map(r=>`<button type="button" data-rc="${esc(r.id)}" aria-label="Open the receipt"><img src="${esc(r.photo)}" alt=""><small>${esc(new Date(r.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</small></button>`).join('')||'<p class="mut small">No receipts yet.</p>'}</div>`:trackOK===false?`<p class="mut small">${setupMsg}</p>`:'<p class="mut small">Loading…</p>'}</div>`}
+async function loadRc(b){if(RC.has(b.id)||trackOK===false||!me)return;try{await freshReady();const {data,error}=await sb.from('dl_receipts').select('*').eq('book_id',b.id).eq('owner',me).order('created_at',{ascending:false});if(error)throw error;RC.set(b.id,data||[])}catch(e){if(noTable(e))trackOK=false;else return}if(pvB===b.id&&ptab==='pap')renderPanel()}
+async function addRc(b,f){if(!f)return;let u;try{const bm=await createImageBitmap(f);let k=Math.min(1,1500/Math.max(bm.width,bm.height)),q=.75;for(;;){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q);if(u.length<680000)break;k*=.8;q=Math.max(.5,q-.08)}}catch{toast('Could not read that picture. Try a JPG or PNG.');return}
+  const row={id:newId(),owner:me,book_id:b.id,photo:u,created_at:new Date().toISOString()};toast('Saving the receipt…');const {error}=await sb.from('dl_receipts').insert(row);if(error){if(noTable(error))trackOK=false;toast(noTable(error)?setupMsg:'Could not save. Check your connection and try again.');return}RC.set(b.id,[row,...(RC.get(b.id)||[])]);toast('Receipt saved');if(pvB===b.id)renderPanel()}
+const whereRow=b=>isOff(b)&&trackOK!==false&&!b._ro?`<div class="whr"><b>Where is it now?</b><div>${placeChips(placeOf(b),'data-pl')}</div></div>`:'';
+const boxCard=b=>trackOK===false?'':`<div class="xcard"><b>Box</b><div class="row" style="gap:8px"><select id="p-box" aria-label="Box" style="flex:1 1 200px"><option value="">Not in a box</option>${BX.map(x=>`<option value="${esc(x.id)}" ${tr(b).box_id===x.id?'selected':''}>${esc([x.name,x.room].filter(Boolean).join(' · '))}</option>`).join('')}<option value="__new">+ New box…</option></select>${boxOf(b)?`<button type="button" class="sm" data-box="${esc(boxOf(b).id)}">Open the box</button>`:''}</div></div>`;
+{const _rp=renderPanel;renderPanel=function(){if(['pw-d'].includes(document.activeElement?.id)&&$('#pv').contains(document.activeElement))document.activeElement.blur();_rp.apply(this,arguments);if(pvRo||!pvB||$('#pv').hidden)return;const b=curB();if(!b)return;if(ptab==='hist')loadHist(b);if(ptab==='pap')loadRc(b)}}
+$('#pv').addEventListener('click',async e=>{const b=!pvRo&&curB();if(!b)return;const t=e.target.closest('[data-pl],[data-wy],[data-rc],#pw-cal,#pw-x');if(!t)return;
+  if(t.dataset.pl){const p=t.dataset.pl==='__new'?await askPlace():t.dataset.pl;if(p)setPlace(b,p).catch(()=>{});return}
+  if(t.dataset.wy){const s=new Date((b.boughtOn||today())+'T12:00');s.setFullYear(s.getFullYear()+ +t.dataset.wy);saveTrack(b.id,{warranty_until:s.toISOString().slice(0,10)}).catch(()=>{});return}
+  if(t.id==='pw-x'){saveTrack(b.id,{warranty_until:null}).catch(()=>{});return}
+  if(t.id==='pw-cal'){const d=tr(b).warranty_until.replace(/-/g,''),c=s=>String(s).replace(/[,;\\]/g,' ');dl('warranty.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DiyLibrary//EN','BEGIN:VEVENT',`UID:w-${b.id}-${d}@diylibrary`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,`DTSTART;VALUE=DATE:${d}`,`SUMMARY:Warranty ends: ${c(b.title)}`,'BEGIN:VALARM','TRIGGER:-P14D','ACTION:DISPLAY','DESCRIPTION:Warranty ends in 2 weeks','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),'text/calendar');toast('Open the file to add it. It reminds you 2 weeks before.');return}
+  if(t.dataset.rc){const r=(RC.get(b.id)||[]).find(x=>x.id===t.dataset.rc);if(!r)return;openDlg(`<h3 style="margin:0 0 10px">Receipt</h3><img src="${esc(r.photo)}" alt="Receipt" style="width:100%;border-radius:12px"><div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" class="ghost danger" id="rc-d">Delete</button><button type="button" class="pri" id="tx">Close</button></div>`);$('#tx').onclick=closeDlg;
+    $('#rc-d').onclick=async()=>{closeDlg();if(!await ask('Delete this receipt?',null,null,'Delete',true))return;const {error}=await sb.from('dl_receipts').delete().eq('id',r.id).eq('owner',me);if(error){toast('Could not delete');return}RC.set(b.id,(RC.get(b.id)||[]).filter(x=>x.id!==r.id));renderPanel()}}});
+$('#pv').addEventListener('change',async e=>{const b=!pvRo&&curB(),t=e.target;if(!b)return;
+  if(t.id==='pr-cam'||t.id==='pr-up'){const f=t.files[0];t.value='';addRc(b,f)}
+  if(t.id==='pw-d'){t.blur();if(!t.value||/^(19|20)\d\d-/.test(t.value))saveTrack(b.id,{warranty_until:t.value||null}).catch(()=>{})}
+  if(t.id==='p-box'){let x=BX.find(y=>y.id===t.value);if(t.value==='__new'){x=await boxForm();if(!x){renderPanel();return}}putIn(b,x||null).then(()=>toast(x?'Put in “'+x.name+'”':'Taken out of its box')).catch(()=>{})}});
+/* ----- Today: what is out, what is forgotten, which warranty ends soon ----- */
+$('#td-tiles').insertAdjacentHTML('afterend','<div class="tkg" id="td-track2"></div>');
+const outMax=()=>+LS.get('dl_outmax','7')||7;
+function paintTrack(){const el=$('#td-track2');if(!el||!signed||guest)return;const L=books.filter(isOff).sort((a,b)=>(outDays(b)??1e6)-(outDays(a)??1e6)).sort((a,b)=>(outDays(a)===null)-(outDays(b)===null)),m=outMax(),late=L.filter(b=>outDays(b)!==null&&outDays(b)>=m).length;
+  const W=books.map(b=>[wLeft(b),b]).filter(x=>x[0]!==null&&x[0]<=45&&x[0]>=-14).sort((a,b)=>a[0]-b[0]);
+  el.innerHTML=`<div class="card"><div class="ch"><h3>Out of the shelf now</h3><label class="small mut">Remind me after <select id="tk-max">${[3,7,14,30].map(d=>`<option value="${d}" ${d===m?'selected':''}>${d} days</option>`).join('')}</select></label></div>
+   ${L.length?`<p class="tk-s">${late?`<b class="tk-l">${late} forgotten</b>`:'<b>Nothing forgotten</b>'} <span class="mut">· ${L.length} out in total</span></p>`+L.slice(0,6).map(b=>{const d=outDays(b);return `<div class="tk ${d!==null&&d>=m?'late':''}"><button type="button" class="tk-b" data-id="${esc(b.id)}">${cover(b,36)}<span><b dir="auto">${esc(b.title)}</b><small>${placeOf(b)?`<span dir="auto">${esc(placeOf(b))}</span>`:'<span>Place not said</span>'}</small></span></button><span class="tk-d">${d===null?'':daysTxt(d)}</span><button type="button" class="sm" data-back="${esc(b.id)}">It’s back</button></div>`}).join('')+(L.length>6?`<button type="button" class="ghost sm" data-allout="1">See all ${L.length}</button>`:''):'<p class="empty2">Everything is in its place.</p>'}</div>
+   ${W.length?`<div class="card"><div class="ch"><h3>Warranty ending</h3></div>${W.slice(0,6).map(([n,b])=>`<div class="tk ${n<=14?'late':''}"><button type="button" class="tk-b" data-id="${esc(b.id)}">${cover(b,36)}<span><b dir="auto">${esc(b.title)}</b><small>${esc(fmtD(tr(b).warranty_until))}</small></span></button><span class="tk-d">${n<0?'Ended':n===0?'Today':daysTxt(n)+' left'}</span></div>`).join('')}</div>`:''}`}
+{const _rt=renderToday;renderToday=function(){_rt.apply(this,arguments);paintTrack()}}{const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);if(!$('#v-today').hidden)paintTrack()}}
+$('#td-track2').addEventListener('change',e=>{if(e.target.id==='tk-max'){LS.set('dl_outmax',e.target.value);paintTrack()}});
+$('#td-track2').addEventListener('click',e=>{const t=e.target.closest('[data-back],[data-allout]');if(!t)return;if(t.dataset.allout){location.hash='library';setTimeout(()=>$('#avbar [data-av=off]')?.click(),80);return}const b=books.find(x=>x.id===t.dataset.back);if(b){setShelf(b,true).then(()=>toast('Back on the shelf'+(locStr(b)?': '+locStr(b):''))).catch(()=>{});paintTrack()}});
+
+/* ===== saved on this device / backed up to the account ===== */
+{
+const CL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.500a3.800 3.800 0 0 1-.500 7.500z"/>',IC={ok:CL+'<path d="m9 13.500 2 2 4-4"/></svg>',wait:CL+'<path d="M12 11v3.500M12 16.500v.01"/></svg>',busy:CL+'<path d="M12 16v-5M10 13l2-2 2 2"/></svg>'};
+$('.tright').insertAdjacentHTML('afterbegin','<button type="button" id="syncb" class="own"></button>');
+document.body.insertAdjacentHTML('beforeend','<div id="syncok" role="status" hidden></div>');
+const things=n=>n+' '+(n===1?'change':'changes'),ago=t=>{if(!t)return '';const m=Math.round((Date.now()-Date.parse(t))/6e4);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+function state(){const i=LOCAL.info(),n=i.wait.length;if(i.signin&&n)return['bad','wait','Sign in to back up',i];if(i.busy&&n)return['busy','busy','Backing up…',i];if(i.bad.length)return['bad','wait','Needs a look',i];if(n)return['wait','wait',n+' waiting',i];if(!i.net)return['off','wait','Offline',i];return['ok','ok','Backed up',i]}
+function paint(){const b=$('#syncb'),[c,ic,t]=state();b.className='own '+c;b.innerHTML=IC[ic]+`<span>${t}</span>`;b.title=t;b.setAttribute('aria-label',t);b.hidden=!signed||!!guest;const d=$('#syd');if(d)fill(d)}
+function fill(d){const[c,,,i]=state(),n=i.wait.length;d.innerHTML=`<h3>${c==='ok'?'Everything is backed up':n?things(n)+' saved on this device':i.bad.length?'Some changes could not be backed up':'You are offline'}</h3>
+  <p class="mut">${c==='ok'?'Your library is saved on this device and in your account'+(i.last?'. Last backup: '+esc(ago(i.last)):'')+'.':i.signin&&n?'Sign in again so they can be saved to your account.':n?(i.net||i.busy?'They are being saved to your account now.':'They stay here even if you close the app. When the internet is back and the app is open, they are saved to your account.'):i.net?'':'You can keep adding and changing things. Everything is saved on this device until the internet is back.'}</p>
+  ${n?`<ul class="syl">${i.wait.slice(0,12).map(x=>`<li dir="auto">${esc(x)}</li>`).join('')}${n>12?`<li>and ${n-12} more</li>`:''}</ul>`:''}
+  ${i.bad.length?`<div class="xcard"><b>Not accepted by your account</b><ul class="syl">${i.bad.slice(0,8).map(o=>`<li dir="auto">${esc(o.name)} <small class="mut">${esc(o.bad)}</small></li>`).join('')}</ul><div class="row" style="gap:8px"><button type="button" class="sm" id="sy-re">Try again</button><button type="button" class="sm ghost danger" id="sy-dr">Discard them</button></div></div>`:''}
+  ${'Notification' in window&&Notification.permission!=='granted'?`<div class="xcard"><b>Tell me when it is backed up</b><span class="small mut">${Notification.permission==='denied'?'Notifications are blocked. Allow them for this app in your browser or Windows settings.':'Also when the library is behind another window.'}</span>${Notification.permission==='denied'?'':'<div class="row"><button type="button" class="sm" id="sy-no">Turn on notifications</button></div>'}</div>`:''}
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px">${c==='ok'?'':'<button type="button" id="sy-go">Back up now</button>'}<button type="button" class="pri" id="tx">Close</button></div>`;
+  $('#tx').onclick=closeDlg;const on=(q,f)=>{const e=d.querySelector(q);if(e)e.onclick=f};on('#sy-go',async e=>{e.target.disabled=true;if(!(await LOCAL.reach())){toast('No internet yet. Your changes are safe on this device.');e.target.disabled=false;return}LOCAL.flush()});on('#sy-re',()=>LOCAL.retry());
+  on('#sy-dr',async()=>{closeDlg();if(await ask('Discard these changes?','They are removed from this device and never reach your account.',null,'Discard',true))LOCAL.drop()});on('#sy-no',async()=>{try{await Notification.requestPermission()}catch{}paint()})}
+$('#syncb').onclick=()=>{openDlg('<div id="syd"></div>');fill($('#syd'))};
+document.addEventListener('dl-sync',()=>{clearTimeout(paint.t);paint.t=setTimeout(paint,60)});{const _rm=renderMeta;renderMeta=function(){_rm.apply(this,arguments);paint()}}
+document.addEventListener('dl-synced',async e=>{const n=e.detail.n,m=things(n)+(n===1?' is':' are')+' saved to your account.';const b=$('#syncok');b.innerHTML=IC.ok+`<span><b>Backed up</b> ${esc(m)}</span>`;b.hidden=false;clearTimeout(b.t);b.t=setTimeout(()=>b.hidden=true,7000);
+  try{if('Notification' in window&&Notification.permission==='granted'){const o={body:m,icon:'icon-192.png',badge:'icon-192.png',tag:'dl-sync'};const r=await navigator.serviceWorker?.getRegistration();if(r?.showNotification)await r.showNotification('Your library is backed up',o);else new Notification('Your library is backed up',o)}}catch{}});
+/* signing out removes the copy from this device, so nothing may still be waiting */
+let sure=false;document.addEventListener('click',async e=>{if(!e.target.closest('#signout')||sure)return;e.preventDefault();e.stopImmediatePropagation();
+  if(LOCAL.info().wait.length||LOCAL.info().bad.length){await LOCAL.flush();const k=LOCAL.info(),n=k.wait.length+k.bad.length;if(n&&!await ask('Sign out now?',`${things(n)} not backed up yet. Signing out deletes ${n===1?'it':'them'} from this device.`,null,'Sign out and delete',true))return}
+  await LOCAL.wipe();sure=true;$('#signout').click();sure=false},true);
+/* closing the window is safe, but opening it needs these files */
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/\/app\.html$/.test(location.pathname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
+/* Windows app */
+const win=/Windows/.test(navigator.userAgent),alone=matchMedia('(display-mode: standalone),(display-mode: window-controls-overlay)').matches;
+if(win){const t=$('#td-install');if(t){t.innerHTML='<b>Install on Windows</b><small>Its own window, works without internet</small>';t.hidden=alone}
+  const c=$('#instx')?.closest('.card');if(c){c.querySelector('h3').textContent='Windows app';c.querySelector('p').textContent=alone?'You are using the Windows app. It opens without internet and updates itself.':'Open your library from the Start menu, in its own window, with or without internet.';c.querySelector('ul')?.remove();if(!alone)c.insertAdjacentHTML('beforeend','<button type="button" class="pri" data-tool="install" id="win-in">Install on Windows</button>')}
+  addEventListener('beforeinstallprompt',()=>{const x=$('#instx');if(x)x.innerHTML=''});addEventListener('appinstalled',()=>{toast('Installed. Find DiyLibrary in your Start menu.');$('#win-in')?.remove();if(t)t.hidden=true})}
+}
+
 /* ===== updates: ask the site for its newest version when the app opens or comes back, and switch to it ===== */
 {
 const VER=/data-build="([^"]+)"/,mineV=document.documentElement.dataset.build;let seen=0,next='';
 document.body.insertAdjacentHTML('beforeend','<div id="updbar" role="status" hidden><span>A new version is ready</span><button type="button" id="updgo">Update now</button></div>');
 /* never interrupt someone who is writing, scanning or has a window open */
-const free=()=>['#ov','#pv','#pd','#desk','#camov'].every(q=>!$(q)||$(q).hidden)&&!formOpen()&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!pend.size;
+const free=()=>['#ov','#pv','#pd','#desk','#camov','#shot'].every(q=>!$(q)||$(q).hidden)&&!formOpen()&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!pend.size;
 const go=()=>{try{sessionStorage.setItem('dl_upd',next)}catch{}location.reload()};
 async function check(say){if(!navigator.onLine){if(say)toast('You are offline. Try again when you have internet.');return}if(!say&&Date.now()-seen<60000)return;seen=Date.now();
   try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)throw 0;const v=VER.exec(await r.text())?.[1];
@@ -3085,6 +3380,39 @@ $('#updgo').onclick=go;
 addEventListener('load',()=>setTimeout(()=>check(),1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 $('#signout').closest('.row').insertAdjacentHTML('afterend','<div class="row small mut updrow"><span>Version <span dir="ltr" id="updv"></span></span><button type="button" class="sm" id="updchk">Check for updates</button></div>');$('#updv').textContent=mineV;$('#updchk').onclick=()=>check(true);
+}
+
+/* ===== camera inside the page: the phone app cannot open the camera from a file button, and a PC has no such button.
+   Every "Take photo" button goes through here; phone browsers keep their own camera app. ===== */
+{
+const S=$('#shot'),own=()=>/DiyLibraryApp/.test(navigator.userAgent)||matchMedia('(hover:hover)').matches;
+let st=null,inp=null,face='environment',still=null,native=false,turn=0;
+const stop=()=>{try{st?.getTracks().forEach(t=>t.stop())}catch{}st=null};
+const close=()=>{turn++;stop();still=null;S.hidden=true;S.innerHTML=''};
+document.addEventListener('dl-shot-close',close);
+const isBook=i=>i.id==='p-cam'?!tagsOf(curB()||{}).includes('item'):i.id==='coverin'&&!$('#bf').classList.contains('itemmode');
+document.addEventListener('click',e=>{const i=e.target.closest?.('input[type=file][capture]');if(!i||native||!own())return;e.preventDefault();inp=i;face='environment';open()},true);
+function problem(m){stop();S.innerHTML=`<div class="shp"><h3>${m[0]}</h3><p>${m[1]}</p><div class="row"><button type="button" class="pri" id="sh-up">Upload a picture</button><button type="button" id="sh-x">Close</button></div></div>`;$('#sh-up').focus()}
+async function open(){const id=++turn;stop();still=null;S.hidden=false;
+  S.innerHTML=`<div class="shv"><video playsinline muted autoplay></video><canvas hidden></canvas><i class="shf" hidden></i></div><p class="sht">Starting the camera…</p><div class="shb"><button type="button" id="sh-x">Cancel</button><button type="button" id="sh-go" aria-label="Take the photo" disabled></button><button type="button" id="sh-sw" hidden>Switch camera</button></div>`;
+  if(!navigator.mediaDevices?.getUserMedia){problem(['The camera is not available here','You can upload a picture instead.']);return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){if(id!==turn)return;problem(e?.name==='NotAllowedError'?['The camera is blocked','Allow the camera for this website or app in your settings, then try again.']:e?.name==='NotReadableError'?['Another program is using the camera','Close it and try again, or upload a picture.']:['No camera found','Connect a camera, or upload a picture instead.']);return}
+  if(id!==turn){s.getTracks().forEach(t=>t.stop());return}st=s;const v=S.querySelector('video');v.srcObject=s;try{await v.play()}catch{}
+  if(id!==turn)return;if(!v.videoWidth)await new Promise(r=>{v.onloadedmetadata=r;setTimeout(r,4000)});if(id!==turn)return;
+  const f=S.querySelector('.shf');if(isBook(inp)){const b=box(v);f.hidden=false;f.style.cssText=`left:${b.x/v.videoWidth*100}%;top:${b.y/v.videoHeight*100}%;width:${b.w/v.videoWidth*100}%;height:${b.h/v.videoHeight*100}%`}
+  S.querySelector('.sht').textContent=isBook(inp)?'Fit the cover inside the frame':'Point the camera at the item';const g=$('#sh-go');g.disabled=false;g.focus();
+  try{const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput').length;if(id===turn&&$('#sh-sw'))$('#sh-sw').hidden=n<2}catch{}}
+/* book covers are cut to the frame, items keep the whole picture */
+function box(v){const W=v.videoWidth,H=v.videoHeight;if(!isBook(inp))return{x:0,y:0,w:W,h:H};const h=Math.min(H*.92,W*.92*1.5),w=h/1.5;return{x:(W-w)/2,y:(H-h)/2,w,h}}
+function snap(){const v=S.querySelector('video'),c=S.querySelector('canvas');if(!v.videoWidth)return;const b=box(v);c.width=Math.round(b.w);c.height=Math.round(b.h);c.getContext('2d').drawImage(v,b.x,b.y,b.w,b.h,0,0,c.width,c.height);
+  still=c;turn++;stop();v.hidden=true;S.querySelector('.shf').hidden=true;c.hidden=false;S.querySelector('.sht').textContent='Is the photo clear?';
+  S.querySelector('.shb').innerHTML='<button type="button" id="sh-re">Take again</button><button type="button" class="pri" id="sh-ok">Use this photo</button>';$('#sh-ok').focus()}
+S.addEventListener('click',e=>{const k=e.target.closest('button')?.id;if(!k)return;
+  if(k==='sh-x')close();if(k==='sh-go')snap();if(k==='sh-re')open();if(k==='sh-sw'){face=face==='environment'?'user':'environment';open()}
+  if(k==='sh-up'){const i=inp;close();const t=document.getElementById(i.id)||i,c=t.getAttribute('capture');t.removeAttribute('capture');native=true;t.click();native=false;t.setAttribute('capture',c||'')}
+  if(k==='sh-ok'&&still){const i=inp,c=still;c.toBlob(b=>{close();if(!b)return;const t=document.getElementById(i.id)||i,d=new DataTransfer();d.items.add(new File([b],'photo.jpg',{type:'image/jpeg'}));t.files=d.files;t.dispatchEvent(new Event('change',{bubbles:true}))},'image/jpeg',.92)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.hidden){e.stopImmediatePropagation();close()}},true);
 }
 
 /* ===== where is every book: on the shelf, out of shelf, lent, on hold ===== */
@@ -3129,6 +3457,45 @@ function fixCounts(){if(!nItems()||ar())return;
   const root=$('#v-today .hero');if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
   while((n=w.nextNode()))n.textContent=n.textContent.replace(/(^|\s)\d+ books?(?= ·)/,(m,s)=>s+countText())}
 {const _rl=renderLib;renderLib=function(){_rl.apply(this,arguments);fixCounts()}}
+/* ===== search: always looks through everything first; the chips underneath narrow it to one place ===== */
+{
+let scope='all',lim=40,on=false,was='all',busy=false,qi=null;const hay=new WeakMap();
+const V=$('#v-library');$('#active').insertAdjacentHTML('beforebegin','<div id="scbar" role="group" aria-label="Where to search" hidden></div>');
+const nm=t=>String(t??'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0640]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+const H=b=>{const k=[b.tags,b.shelf,b.row,b.col,b.borrowedBy,fname(b.folder),placeOf(b),boxOf(b)?.name,boxOf(b)?.room].join('|');let h=hay.get(b);if(!h||h.k!==k){h={k,t:nm(b.title),x:nm([b.title,b.subtitle,b.authors,b.isbn,tagsOf(b).join(' '),b.genre,b.publisher,b.borrowedBy,b.reservedFor,locStr(b),placeOf(b),fname(b.folder),b.description,b.notes,b.language,b.edition].join(' '))};hay.set(b,h)}return h};
+const score=(b,q,W)=>{const h=H(b);if(h.t===q)return 0;if(h.t.startsWith(q))return 1;if(W.every(w=>(' '+h.t).includes(' '+w)))return 2;if(W.every(w=>h.t.includes(w)))return 3;return W.every(w=>/^(shelf|row|col) /.test(w)?(h.x+' ').includes(w+' '):h.x.includes(w))?4:9};
+const isItem=b=>tagsOf(b).includes('item');
+const inScope=(b,s)=>s==='all'||(s==='books'?!isItem(b):s==='items'?isItem(b):s==='none'?!fname(b.folder):b.folder===s);
+const mark=(t,W)=>{t=String(t||'');const w=W.filter(x=>x.length>1).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!w.length)return esc(t);return t.split(new RegExp('('+w.join('|')+')','ig')).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join('')};
+const st=b=>b.borrowedBy?`<span class="pill bw">Lent to ${esc(b.borrowedBy)}</span>`:isOff(b)?offHTML(b):'<span class="pill ok">On the shelf</span>';
+function paint(){const raw=$('#q').value.trim(),q=nm(raw).trim(),W=(q.match(/(?:shelf|row|col) \S+|\S+/g)||[q]);
+  const code=/^[\dx -]{8,}$/.test(q)?new Set(findByCode(raw)):null;
+  const M=[];for(const b of books){if(!passF(b))continue;const s=code?.has(b)?0:score(b,q,W);if(s<9)M.push([s,b])}
+  M.sort((a,b)=>a[0]-b[0]||String(a[1].title).localeCompare(String(b[1].title)));
+  const n={all:M.length,books:0,items:0,none:0};for(const[,b]of M){n[isItem(b)?'items':'books']++;const k=fname(b.folder)?b.folder:'none';n[k]=(n[k]||0)+1}
+  const cols=folders.filter(f=>n[f.id]||scope===f.id||was===f.id).sort((a,b)=>(b.id===was)-(a.id===was)||(n[b.id]||0)-(n[a.id]||0));
+  if(!['all','books','items','none'].includes(scope)&&!folders.some(f=>f.id===scope))scope='all';
+  $('#scbar').innerHTML=[['all','Everything'],['books','Books'],['items','Items'],...cols.map(f=>[f.id,f.name,1]),...(n.none||scope==='none'?[['none','No collection']]:[])].map(([k,l,f],i)=>`${i===3?'<i aria-hidden="true"></i>':''}<button type="button" data-sc="${esc(k)}" class="${scope===k?'on':''}${n[k]?'':' zero'}" aria-pressed="${scope===k}">${f?folderIcon(l):''}<span dir="auto">${esc(l)}</span> <b>${n[k]||0}</b></button>`).join('');
+  const L=M.filter(x=>inScope(x[1],scope)).map(x=>x[1]);
+  const ppl=scope==='all'&&!guest?patrons.filter(p=>{const h=nm([p.name,p.phone,p.pid,p.email].join(' '));return W.every(w=>h.includes(w))}).slice(0,4):[],fol=scope==='all'?folders.filter(f=>W.every(w=>nm(f.name).includes(w))).slice(0,6):[];
+  $('#fres').innerHTML=(fol.length||ppl.length?`<div class="sr-x">${fol.map(f=>`<button type="button" data-sf="${esc(f.id)}">${folderIcon(f.name)}<span><b dir="auto">${esc(f.name)}</b><small>Collection · ${books.filter(b=>b.folder===f.id).length}</small></span></button>`).join('')}${ppl.map(p=>{const o=books.filter(b=>b.borrowedBy&&b.patronId===p.id).length;return `<button type="button" data-spp="${esc(p.id)}">${avHTML(p.name)}<span><b dir="auto">${esc(p.name)}</b><small>${o?o+' out now':'Borrower'}</small></span></button>`}).join('')}</div>`:'')
+    +L.slice(0,lim).map(b=>`<button class="fr sr" data-id="${esc(b.id)}">${cover(b,46)}<span class="sr-m"><b dir="auto">${mark(b.title||'Untitled',W)}</b><small dir="auto">${mark([b.authors,fname(b.folder)].filter(Boolean).join(' · ')||(isItem(b)?'Item':'Book'),W)}</small></span><span class="sr-p"><b>${esc(locStr(b)||'No place set')}</b>${st(b)}</span></button>`).join('')
+    +(L.length>lim?`<button type="button" class="ghost" id="sr-more">Show ${Math.min(60,L.length-lim)} more</button>`:'')
+    +(!L.length&&!ppl.length&&!fol.length?`<div class="empty"><h3>Nothing found</h3><p class="mut">Nothing ${scope==='all'?'in your library':'here'} matches “${esc(raw)}”.</p>${scope!=='all'&&n.all?`<button type="button" class="pri" data-sc="all">Search everything (${n.all})</button>`:'<a class="btn pri" href="#add">Add it</a>'}</div>`:'');
+  if(scope==='all'||scope==='items')try{spFind()}catch{}
+  const total=L.length+$$('#fres .spfr').length;$('#rtitle').textContent=`${total} result${total===1?'':'s'} for “${raw}”`;
+  const act=[];if(F.tag)act.push(['tag','Tag: '+F.tag]);if(F.bw)act.push(['bw',{yes:'Borrowed',ov:'Overdue',no:'On the shelf'}[F.bw]]);if(F.rs)act.push(['rs',F.rs==='yes'?'Reserved':'Not reserved']);if(F.pmin!=='')act.push(['pmin','From '+money(F.pmin)]);if(F.pmax!=='')act.push(['pmax','Up to '+money(F.pmax)]);if(F.status)act.push(['status',ST[F.status]]);if(F.shelf)act.push(['shelf','Shelf '+F.shelf]);
+  $('#active').innerHTML=act.map(([k,l])=>`<button class="achip" data-unf="${k}">${esc(l)} ✕</button>`).join('');$('#fcount').hidden=!act.length;$('#fcount').textContent=act.length;if(selMode)paintSel()}
+{const _rl=renderLib;renderLib=function(){if(busy)return;const q=$('#q').value.trim();
+  if(!signed||guest||!q){if(on){on=false;scope='all';V.classList.remove('searching');$('#scbar').hidden=true;if(was!=='all'&&fold==='all')fold=was;was='all'}return _rl.apply(this,arguments)}
+  if(!on){on=true;was=fold==='none'?'all':fold;scope='all';busy=true;try{$('#f-clear').click();$('#kindseg [data-kind=all]').click()}finally{busy=false}}
+  if(qi!==q){qi=q;lim=40}
+  V.classList.add('searching');$('#scbar').hidden=false;$('#results').hidden=false;$('#browse').hidden=true;paint()}}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-sc]');if(s){scope=s.dataset.sc;lim=40;renderLib();return}
+  if(e.target.closest('#sr-more')){lim+=60;renderLib();return}
+  const f=e.target.closest('[data-sf]');if(f){$('#q').value='';renderLib();fold=f.dataset.sf;renderLib();return}
+  const p=e.target.closest('[data-spp]');if(p)openPatron(p.dataset.spp)});
+}
 {const _rt=renderToday;renderToday=function(){_rt.apply(this,arguments);fixCounts()}}
 const lc=$('.lblcard');if(lc){lc.querySelector('h3').textContent='Barcode labels for your books and items';lc.querySelector('p').textContent='A ready-to-print PDF: one sticker per book or item with its name, place and barcode. Scan a sticker any time to open its book, or open the scan desk to track, lend, return and move books one after another.'}
 {const _lg=$('#lblgo').onclick;$('#lblgo').onclick=function(){_lg.apply(this,arguments);const o=$('#lb-w option[value="all"]');if(o)o.textContent=`Whole library: books and items (${books.length})`;const p=$('#lblf p.small');if(p)p.textContent='Anything with an ISBN or barcode keeps it. The rest get a library code starting with 29.'}}
@@ -3523,7 +3890,7 @@ body.bcdrag .bc-row{outline:2px dashed rgba(255,211,107,.5);outline-offset:-2px}
 
 /* ===== batch 3 ===== */
 .toolscard .tgrid,.tdbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.toolscard .tgrid button,.tdbtns button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 14px;border-radius:12px;line-height:1.25;white-space:normal}
+.toolscard .tgrid button,.tdbtns :is(button,.btn){display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 14px;border-radius:12px;line-height:1.25;white-space:normal}
 .tgrid small,.tdbtns small{color:var(--mut);font-weight:500}
 .tdx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:0 0 18px}
 .tdbtns{grid-column:1/-1}
@@ -3652,7 +4019,7 @@ html[dir=rtl] .bv-top :is(.ptitle,.pauth,.bv-sub){text-align:right}
 .pz input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
 .pz .covprev{width:auto;max-width:50%;max-height:220px;margin:0;border-radius:10px;object-fit:contain}
 .pzt{display:grid;justify-items:center;gap:4px}.pzt svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
-@media(hover:hover){.pzcam{display:none}}@media(hover:none){.pzh{display:none}}
+@media(hover:none){.pzh{display:none}}
 .foldc>summary{cursor:pointer;font-weight:700;color:var(--mut);font-size:14px;min-height:28px;display:list-item}.foldc[open]>summary{margin-bottom:10px}
 #it-more{display:none}#bf.itemmode:not(.more) #it-more{display:inline-flex}
 #bf.itemmode:not(.more) :is(.orgc,.foldc,label:has([name=description],[name=copies],[name=notes])){display:none!important}
@@ -3663,6 +4030,51 @@ html[dir=rtl] .bv-top :is(.ptitle,.pauth,.bv-sub){text-align:right}
 .dk-who{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:18px;background:var(--sf);border:2px solid var(--ok);min-width:min(420px,100%)}.dk-who .dk-pt b{font-size:19px}
 .dk-due{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;font-size:14px}.dk-due .on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}.dk-due input{width:auto}
 .dk-form{flex:1 1 100%;max-width:760px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px;padding:18px 20px;border-radius:20px;background:var(--sf);border:1px solid var(--line)}.dk-form h3,.dk-form .row,.dk-dup{grid-column:1/-1;margin:0}.dk-dup p{margin:0 0 6px}
+/* photos: take or upload */
+#bf .card:has(.pzw){order:-1;display:flex;flex-direction:column}#bf .card:has(.pzw)>h4{order:-2}#bf .card .pzw{order:-1;margin:0 0 12px}
+.phb{display:flex;flex-wrap:wrap;gap:8px}.phb .btn{min-height:44px;display:inline-flex;align-items:center;gap:8px}.phb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.bv-cov .phb{justify-content:center;width:210px;gap:6px}.bv-cov .phb .btn{min-height:40px;flex:1 1 0;justify-content:center;gap:5px;padding:0 6px;font-size:13px;white-space:nowrap;background:var(--sf);border-color:transparent}
+#shot{position:fixed;inset:0;z-index:90;background:#0b0f1a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}#shot[hidden]{display:none}
+.shv{position:relative;display:flex;max-width:100%;min-height:0;flex:0 1 auto}.shv video,.shv canvas{display:block;max-width:100%;max-height:calc(100dvh - 170px);border-radius:16px;background:#000}.shv [hidden]{display:none}
+.shf{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2000px rgba(5,8,18,.5);pointer-events:none}.shv{overflow:hidden;border-radius:16px}
+.sht{margin:0;font-weight:600}.shb{display:flex;align-items:center;justify-content:center;gap:22px;min-height:76px}.shb button:not(#sh-go):not(.pri){background:transparent;color:#fff;border-color:#ffffff66}.shb .pri{background:#fff;color:#0b0f1a;border-color:#fff}
+#sh-go{width:74px;height:74px;min-height:74px;padding:0;border-radius:50%;background:#fff;border:6px solid #8d95a8}#sh-go:disabled{opacity:.35}#sh-go:active{transform:scale(.94)}
+.shp{max-width:440px;text-align:center}.shp h3{color:#fff}.shp .row{justify-content:center;margin-top:16px}.shp button:not(.pri){background:transparent;color:#fff}.shp .pri{background:#fff;color:#0b0f1a}
+/* search */
+.searching>:is(#inbox,.lhead,#hstat,#bknote,#tchips,#kindseg,#avbar){display:none!important}
+#scbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 14px}#scbar[hidden]{display:none}#scbar>i{width:1px;height:26px;background:var(--line);margin:0 4px}
+#scbar button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px;border-radius:999px;font-size:14.5px;background:var(--sf);max-width:260px}#scbar button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#scbar button b{opacity:.6;font-variant-numeric:tabular-nums}#scbar svg{width:18px;height:15px;flex:none}
+#scbar .on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}#scbar .zero:not(.on){opacity:.5}
+.searching #fres{display:grid;gap:8px}.sr{grid-template-columns:46px minmax(0,1fr) auto;gap:16px;align-items:center;padding:10px 16px 10px 12px;border-radius:16px;width:100%}.sr:hover{border-color:var(--teal,var(--pri))}.sr .stamps,.sr .cv .a,.sr .cv .b2{display:none}
+.sr-m{display:grid;min-width:0}.sr-m b{font-size:17px;overflow-wrap:anywhere}.sr-m small{color:var(--mut);font-size:14px}.sr mark{background:light-dark(#ffe9a8,#6b5312);color:inherit;border-radius:3px}
+.sr-p{display:grid;justify-items:end;gap:4px;text-align:end}.sr-p b{font-size:15px}.searching .spfr{grid-template-columns:64px minmax(0,1fr);border-radius:16px;padding:10px 12px}
+.sr-x{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.sr-x button{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 16px 6px 10px;border-radius:14px;background:var(--sf2);text-align:start}.sr-x span{display:grid}.sr-x small{color:var(--mut);font-weight:500}.sr-x svg{width:30px;height:25px}.sr-x .av{width:36px;height:36px;font-size:14px;display:grid}
+@media(max-width:600px){#scbar{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}#scbar button{flex:none}.sr{gap:12px;padding:10px 12px}.sr-p{max-width:38vw}.sr-p b{font-size:13.5px}.sr-p .pill{max-width:100%}.sr-m b{font-size:16px}}
+/* Today follows the width you choose, not the width of the screen */
+#v-today{container:today/inline-size}
+@container today (min-width:481px){.qa{grid-template-columns:repeat(6,minmax(0,1fr));flex:1 1 100%;max-width:none}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tdx,.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tdbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.chgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.chgrid>.card:not(.cw):last-child{grid-column:1/-1}}
+@container today (min-width:481px) and (max-width:700px){.lblcard{flex-wrap:wrap}.tdx,.tgrid,.chgrid{grid-template-columns:minmax(0,1fr)}}
+@container today (min-width:760px){.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.tdbtns{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container today (min-width:940px){.qa{flex:0 0 auto;grid-template-columns:repeat(6,88px)}.chgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.chgrid>.card:not(.cw){grid-column:span 2}.chgrid>.card:not(.cw):nth-last-child(-n+2){grid-column:span 3}}
+@container today (min-width:1120px){.tdx{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* tracking */
+.whr{display:grid;gap:8px;margin-top:16px}.whr>div{display:flex;flex-wrap:wrap;gap:6px}.whr .sm{border-radius:999px;background:var(--sf)}.whr .on{background:#5b3c99!important;border-color:#5b3c99!important;color:#fff!important}.dk-set .whr{margin:0}
+.tl{list-style:none;margin:18px 0 0;padding:0}.tl li{position:relative;padding:0 0 18px;padding-inline-start:28px;--c:var(--mut)}.tl li:before{content:"";position:absolute;inset-inline-start:4px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c)}.tl li:not(:last-child):after{content:"";position:absolute;inset-inline-start:9px;top:20px;bottom:-4px;width:2px;background:var(--line)}.tl b{display:block;font-size:16px}.tl b span+span{font-weight:500}.tl small{color:var(--mut)}.tl .in{--c:var(--ok)}.tl .off{--c:#7a55c7}.tl .bw{--c:#d98a1f}.tl .mv{--c:#2f7fd0}
+.rcg{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.rcg button{display:grid;gap:4px;padding:6px;border-radius:12px;height:auto}.rcg img{width:110px;height:130px;object-fit:cover;border-radius:8px}
+.tkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:18px}.tkg .ch{align-items:center}.tkg select{width:auto;min-height:36px;padding-block:4px}.tk-s{margin:4px 0 8px}.tk-l{color:light-dark(#b3361f,#ff9d85)}
+.tk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.tk-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:start;min-height:48px;justify-content:flex-start}.tk-b span{display:grid;min-width:0}.tk-b b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-b small{color:var(--mut);font-weight:500;font-size:14px}.tk .stamps,.trow .stamps{display:none}.tk-d{font-weight:700;font-size:14px;white-space:nowrap}.tk.late .tk-d{color:light-dark(#b3361f,#ff9d85)}
+.bx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.bx-c{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;justify-content:stretch;text-align:start;padding:16px;border-radius:20px;background:var(--sf);height:auto;white-space:normal}.bx-c:hover{border-color:var(--teal,var(--pri))}.bx-n{display:grid;min-width:0}.bx-n b{font-size:18px;overflow-wrap:anywhere}.bx-n small{color:var(--mut)}.bx-v{grid-column:1/-1;display:flex;gap:6px;min-height:42px}.bx-v .stamps{display:none}
+.bx-i{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:light-dark(#f3e4c8,#3a2f1b);color:light-dark(#8a5a00,#f3d08a);flex:none}.bx-i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.bx-h{display:flex;gap:14px;align-items:center}.bx-h h3,.bx-h p{margin:0}.bx-t{flex:1;min-width:0;border:0;background:none;display:grid;text-align:start;padding:0;justify-content:start}.bx-t small{color:var(--mut)}
+.ckp{flex:1 1 320px;display:grid;gap:8px}.ckp>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.ckp b{font-size:18px}.ckp i{display:block;height:14px;border-radius:9px;background:var(--sf2);overflow:hidden}.ckp u{display:block;height:100%;background:#1d6b46;transition:width .25s}
+.ckm{margin-top:16px;text-align:start}.ckm h3{margin:0 0 6px}.ckr{text-align:center;padding:26px;border-radius:24px;background:var(--sf);border:1px solid var(--line)}.ckr h2{font-size:32px;margin:0}
+#desk nav{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1100px) and (min-width:901px){#desk nav{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:900px){#desk nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dk-ls{padding:0 26px 22px}.dk-main{min-width:0}
+/* backed up or waiting */
+#syncb{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:999px;font-size:13.5px;white-space:nowrap;background:var(--sf);color:var(--ink);border:1px solid var(--line)}#syncb[hidden]{display:none}#syncb svg,#syncok svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#syncb.ok svg{color:light-dark(#1d6b46,#7fd6a8)}#syncb:is(.wait,.off){background:light-dark(#fff0cf,#3d2f12);color:light-dark(#6f4700,#ffd98a);border-color:transparent}#syncb.busy{background:light-dark(#dff1f4,#16353b);color:light-dark(#0f5a66,#9fe0ea);border-color:transparent}#syncb.bad{background:light-dark(#ffe0d8,#4a1f16);color:light-dark(#8f2411,#ffb39c);border-color:transparent}
+@media(max-width:900px){#syncb.ok{display:none}#syncb{width:38px;padding:0;justify-content:center}#syncb span{display:none}}
+#syncok{position:fixed;inset-inline:12px;top:calc(14px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100% - 24px);z-index:95;display:flex;align-items:center;gap:12px;padding:13px 20px;border-radius:16px;background:#1d6b46;color:#fff;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}#syncok[hidden]{display:none}#syncok b{margin-inline-end:4px}
+.syl{margin:10px 0;padding-inline-start:20px;max-height:34vh;overflow:auto}.syl li{margin:4px 0}#syd h3{margin:0 0 6px}
 </style>
 </body>
 </html>
