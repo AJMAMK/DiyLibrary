@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="2026-12-31 01:30" lang="en">
+<html data-build="2026-12-31 01:45" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -927,6 +927,15 @@ async function load(u){if(!ok)return false;if(uid===u&&M)return true;if(loading)
       const m={};for(const x in PK)m[x]=new Map();k.forEach((key,i)=>m[key[1]]?.set(key[2],v[i]));M=m;uid=u;box=b.filter(x=>x.u===u);gone=g[0]||{};try{navigator.storage?.persist?.()}catch{}}catch(e){ok=false;console.warn('no local copy',e)}})();
   await loading;loading=null;say();return ok}
 const local=()=>!net||box.some(o=>!o.bad)||busy;
+/* your own library: every change is kept here first and sent behind, so nobody waits for the server */
+const FIRST=new Set(['books','book_private','folders','patrons','loans','dl_boxes','dl_track','dl_events','dl_receipts','shelf_photos']);
+/* tables that the account reports changes for: read from here until something changed on another device */
+const LIVE=new Set(['books','book_private','folders','patrons','loans']);let live=false;const got=new Set();
+const warm=q=>live&&LIVE.has(q.t)&&got.has(uid+q.t)&&!q.f.some(([o])=>o==='or');
+const eqv=(a,b)=>same(a,b)||String(a??'')===String(b??'')||/^\d{4}-\d\d-\d\d[T ]/.test(a||'')&&Date.parse(a)===Date.parse(b);
+/* a report about a change that this device made itself */
+function echo(t,ev){if(!M||uid!==me||!PK[t]||PK[t]==='*')return false;const r=ev?.eventType==='DELETE'?ev.old:ev?.new;if(!r||r[PK[t]]===undefined)return false;const k=pkOf(t,r);
+  if(sending&&sending.t===t&&sending.k?.includes(k)||box.some(o=>!o.bad&&o.t===t&&o.k?.includes(k)))return true;const m=M[t].get(k);if(ev.eventType==='DELETE')return !m;return !!m&&Object.keys(r).every(c=>r[c]===null&&c==='cover_url'||m[c]===undefined||eqv(r[c],m[c]))}
 /* write changed rows, removed rows and waiting changes in one step: all or nothing */
 async function commit(t,put,del,ops){await tx('readwrite',x=>{const R=x.objectStore('rows');put.forEach(r=>R.put(r,[uid,t,pkOf(t,r)]));del.forEach(([a,k])=>R.delete([uid,a,k]));const B=x.objectStore('box');(ops||[]).forEach(o=>{if(o.n){B.put(o);return}const q=B.add(o);q.onsuccess=()=>{o.n=q.result}})});
   put.forEach(r=>M[t].set(pkOf(t,r),r));del.forEach(([a,k])=>M[a].delete(k))}
@@ -960,39 +969,39 @@ async function stay(q){if(gone[q.t])return{data:null,error:{code:'PGRST205',mess
   try{await commit(q.t,E.put,E.del,E.ops);if(q.op==='delete')for(const[a,c]of LINK[q.t]||[]){const K=new Set(E.del.map(x=>x[1])),L=[...M[a].values()].filter(r=>K.has(String(r[c])));if(L.length)await commit(a,L.map(r=>({...r,[c]:null})),[])}}catch(e){return{data:null,error:{message:'This device could not save the change. Free some space and try again.',code:'LOCAL'},status:507}}
   for(const o of E.ops)if(!box.includes(o))box.push(o);bc?.postMessage({u:uid});say();later();const L=E.back.map(r=>({...r}));return{data:q.back?(q.one?L[0]||null:L):null,error:null,status:200}}
 async function exec(q){if(!PK[q.t]||!me||foreign(q)||!(await load(me)))return run(q);if(q.op!=='select')ids(q);
-  if(q.op==='select'){if(local())return read(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
+  if(q.op==='select'){if(local()||warm(q))return read(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
     if(isNet(r.error,r.status)||isAuth(r.error,r.status)){if(isNet(r.error,r.status))setNet(false);return read(q)}
     if(missing(r.error)&&!gone[q.t]){gone[q.t]=1;tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}
-    if(!r.error){if(gone[q.t]){delete gone[q.t];tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}if(uid===me){if(local())return read(q);try{await absorb(q,r.data);if(q.t==='books'&&!gone['had~books']){gone['had~books']=1;tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}}catch(e){console.warn(e)}}}return r}
+    if(!r.error){if(gone[q.t]){delete gone[q.t];tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}if(uid===me){if(local())return read(q);try{await absorb(q,r.data);if(q.f.length===1&&q.f[0][1]==='owner'&&q.sel==='*'&&!q.lim)got.add(uid+q.t);if(q.t==='books'&&!gone['had~books']){gone['had~books']=1;tx('readwrite',x=>x.objectStore('meta').put(gone,'gone~'+uid)).catch(()=>{})}}catch(e){console.warn(e)}}}return r}
   if(q.t==='library_members')return run(q);
-  if(local())return stay(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
+  if(local()||FIRST.has(q.t)&&(gone['had~books']||M.books.size))return stay(q);let r;try{r=await run(q)}catch(e){r={data:null,error:{message:String(e?.message||e)},status:0}}
   if(isNet(r.error,r.status)||isAuth(r.error,r.status)){if(isNet(r.error,r.status))setNet(false);return stay(q)}
   if(!r.error&&uid===me){try{const E=effect(q);await commit(q.t,E.put,E.del)}catch(e){console.warn(e)}}return r}
 function from(t){const q={t,op:'select',sel:undefined,f:[],back:false};const o={select(s){if(q.op==='select')q.sel=s;else q.back=s||true;return o},insert(p,x){q.op='insert';q.pay=p;q.opt=x;return o},upsert(p,x){q.op='upsert';q.pay=p;q.opt=x;return o},update(p){q.op='update';q.pay=p;return o},delete(){q.op='delete';return o},order(...a){q.ord=a;return o},limit(n){q.lim=n;return o},single(){q.one='single';return o},maybeSingle(){q.one='maybeSingle';return o},then(a,b){return exec(q).then(a,b)},catch(b){return exec(q).catch(b)},finally(f){return exec(q).finally(f)}};
   for(const k of['eq','neq','in','is'])o[k]=(a,b)=>{q.f.push([k,a,b]);return o};o.or=s=>{q.f.push(['or',s]);return o};return o}
-function setNet(v){if(net===v)return;net=v;say();if(!v){later();scheduleRefresh()}}
+function setNet(v){if(net===v)return;net=v;say();if(!v){live=false;got.clear();later();scheduleRefresh()}}
 /* ----- sending ----- */
-let T=null;const later=()=>{clearTimeout(T);if(!net||box.some(o=>!o.bad))T=setTimeout(flush,navigator.onLine?(net?300:15000):30000)};
+let T=null;const later=slow=>{clearTimeout(T);if(!net||box.some(o=>!o.bad))T=setTimeout(flush,navigator.onLine?(net&&!slow?80:15000):30000)};
 const reach=async()=>{if(!navigator.onLine)return false;try{const r=await fetch(SUPABASE_URL+'/auth/v1/health',{headers:{apikey:SUPABASE_ANON_KEY},cache:'no-store',signal:AbortSignal.timeout?.(8000)});return r.status<500}catch{return false}};
 const isBad=r=>r.error&&!isNet(r.error,r.status)&&!isAuth(r.error,r.status);
 async function send(o){const t=o.t,k=PK[t];if(o.op==='upsert')return raw.from(t).upsert(o.pay,{onConflict:k});let b=o.op==='update'?raw.from(t).update(o.pay):raw.from(t).delete();if(o.f)for(const[a,c,v]of o.f)b=b[a](c,v);else b=b.in(k,o.k);return b}
-async function flush(){if(busy||!me||!ok)return;if(uid!==me&&!(await load(me)))return;if(net&&!box.some(o=>!o.bad))return;if(!(await reach())){setNet(false);later();return}
-  const go=async lock=>{if(!lock){later();return}busy=true;let done=[],stop=false;say();
+async function flush(){if(busy||!me||!ok)return;if(uid!==me&&!(await load(me)))return;if(net&&!box.some(o=>!o.bad))return;if(!net&&!(await reach())){setNet(false);later();return}
+  const go=async lock=>{if(!lock){later(true);return}busy=true;let done=[],stop=false,off=!net,old=Date.now();say();
     try{const F=(await tx('readonly',x=>all(x.objectStore('box')))) ;const L=(await F).filter(x=>x.u===uid);box=L.map(x=>box.find(y=>y.n===x.n)||x)}catch{}
     const roots=new Set();
     if(box.some(o=>!o.bad)){let s=null;try{s=(await raw.auth.getSession()).data.session}catch{}if(!s){signin=!localStorage.length||!Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k));stop=true}else signin=false}
     const was=uid;
     while(!stop){const o=box.find(x=>!x.bad);if(!o||uid!==was)break;sending=o;let r;try{r=await send(o)}catch(e){r={error:{message:String(e?.message||e)},status:0}}sending=null;
-      if(r.error&&!isBad(r)){stop=true;break}
+      if(r.error&&!isBad(r)){stop=true;if(isNet(r.error,r.status)){net=false;live=false;got.clear()}break}
       if(r.error){o.bad=r.error.message||'refused';await tx('readwrite',x=>x.objectStore('box').put(o)).catch(()=>{});say();continue}
-      box=box.filter(x=>x!==o);await tx('readwrite',x=>x.objectStore('box').delete(o.n)).catch(()=>{});roots.add(o.root);done.push(o);say()}
-    busy=false;sending=null;const left=box.some(o=>!o.bad);if(!left){const w=!net;net=true;if(w||done.length){lastOk=now();try{localStorage.setItem('dl_synced',lastOk)}catch{}bc?.postMessage({u:uid});await refresh()}}
-    say();if(done.length&&!left)document.dispatchEvent(new CustomEvent('dl-synced',{detail:{n:roots.size,bad:box.length}}));if(left||!net)later()};
+      box=box.filter(x=>x!==o);await tx('readwrite',x=>x.objectStore('box').delete(o.n)).catch(()=>{});roots.add(o.root);done.push(o);old=Math.min(old,o.at);say()}
+    busy=false;sending=null;const left=box.some(o=>!o.bad);if(!left){const w=!net;net=true;if(w)got.clear();if(w||done.length){lastOk=now();try{localStorage.setItem('dl_synced',lastOk)}catch{}if(w){bc?.postMessage({u:uid});await refresh()}}}
+    say();if(done.length&&!left)if(off||Date.now()-old>12000)document.dispatchEvent(new CustomEvent('dl-synced',{detail:{n:roots.size,bad:box.length}}));if(left||!net)later(stop)};
   if(navigator.locks)await navigator.locks.request('dl-sync',{ifAvailable:true},go);else await go(true)}
 addEventListener('online',()=>{setTimeout(flush,400);setTimeout(flush,4000)});addEventListener('offline',()=>setNet(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!net||box.length))flush()});
 /* another window of the library changed something */
-bc&&(bc.onmessage=async e=>{if(e.data?.u!==uid||busy)return;const u=uid;M=null;uid='';if(await load(u)){later();scheduleRefresh()}});
-return{wrap(r){raw=r;const s=Object.create(r);s.from=from;return s},flush,load,isLocal:local,goLocal:()=>setNet(false),reach,
+bc&&(bc.onmessage=async e=>{if(e.data?.u!==uid||busy)return;const u=uid;got.clear();M=null;uid='';if(await load(u)){later();scheduleRefresh()}});
+return{echo,stale:t=>{if(t)got.delete(uid+t);else got.clear()},live:v=>{if(live!==v){live=v;got.clear()}},wrap(r){raw=r;const s=Object.create(r);s.from=from;return s},flush,load,isLocal:local,goLocal:()=>setNet(false),reach,
   info:()=>({net,busy,signin,wait:[...new Map(box.filter(o=>!o.bad).map(o=>[o.root,o.name])).values()],bad:box.filter(o=>o.bad),last:lastOk||(()=>{try{return localStorage.getItem('dl_synced')||''}catch{return ''}})()}),
   retry:async()=>{for(const o of box)delete o.bad;await tx('readwrite',x=>{box.forEach(o=>x.objectStore('box').put(o))}).catch(()=>{});flush()},
   drop:async()=>{const L=box.filter(o=>o.bad);box=box.filter(o=>!o.bad);await tx('readwrite',x=>L.forEach(o=>x.objectStore('box').delete(o.n))).catch(()=>{});say();scheduleRefresh()},
@@ -1064,7 +1073,7 @@ async function refresh(){if(!me)return;const uid=me;
   joined=(jn.data||[]).map(x=>({id:x.owner,owner:x.owner,name:P[x.owner]?.library_name||'Library',code:''}));
   reqs=(rq.data||[]).map(x=>({...x,name:x.req_name||P[x.requester]?.display_name||'Someone'})).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
   const first=!loaded;if(first)setLoaded(true);setFresh();fastPut();renderAll();renderJoined();loadPersonal();loadTrack();document.dispatchEvent(new Event('dl-sync'));if(first){if(location.hash==='#today')renderToday();if(location.hash==='#shelves')renderShelves();document.dispatchEvent(new Event('dl-loaded'))}}
-function teardown(){setLoaded(true);loaded=false;fresh=false;fast=false;pend.clear();pendT.clear();TR=new Map();BX=[];HC.clear();RC.clear();trackOK=null;if(typeof closeDesk==='function'&&!$('#desk').hidden)closeDesk();if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;selConv=null;pdId=null;$('#pd').hidden=true;applyGuest(null);shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
+function teardown(){LOCAL.live(false);setLoaded(true);loaded=false;fresh=false;fast=false;pend.clear();pendT.clear();TR=new Map();BX=[];HC.clear();RC.clear();trackOK=null;if(typeof closeDesk==='function'&&!$('#desk').hidden)closeDesk();if(chan){sb.removeChannel(chan);chan=null}if(shChan){sb.removeChannel(shChan);shChan=null}books=[];folders=[];patrons=[];visitors=[];joined=[];reqs=[];msgs=[];mine=[];nameOf={};chatWith=null;selConv=null;pdId=null;$('#pd').hidden=true;applyGuest(null);shBooks=[];shOwner=null;cart=[];lpat=null;$('#sh-view').hidden=true;$('#sh-home').hidden=false;$('#q').value='';closePanel()}
 async function saveBook(d,id){if(!fresh&&id)d=await onFresh(d,id);id=id||newId();const fee=d._fee;d={...d};delete d._fee;const row=toRow(d);row.id=id;row.owner=me;if(d.added)row.added_at=new Date(d.added).toISOString();
   const {error}=await sb.from('books').upsert(row);if(error){toast('Could not save: '+error.message);throw error}
   const pv={book_id:id,owner:me,price:d.price===''||d.price==null||isNaN(+d.price)?null:+d.price,bought_on:d.boughtOn||null,bought_at:d.boughtAt||'',notes:d.notes||'',
@@ -1121,8 +1130,8 @@ const setShelf=(b,on,place)=>{const was=isOff(b),d=outDays(b);const w=quick(b,x=
   if(trackOK!==false&&was===on){saveTrack(b.id,on?{place:'',out_since:null}:{place:place||'',out_since:new Date().toISOString()}).catch(()=>{});w.then(()=>addEv(b,on?'back':'out',on?(d?'after '+daysTxt(d):''):place?'to '+place:'')).catch(()=>{})}return w};
 function start(){if(!lib||signed&&!fast)return;const was=fast;fast=false;signed=true;if(!was)setLoaded(false);endBoot();if(!location.hash||location.hash==='#signin'||(guest&&['#library','#collections','#add','#lending',''].includes(location.hash)))location.hash=guest?'shared':'library';setTimeout(enterPending,300);if(!was)route();renderMeta();refresh();
   chan=sb.channel('mine-'+me);
-  [['dl_messages','owner'],['dl_messages','member'],['borrow_requests','requester'],['books','owner'],['book_private','owner'],['loans','owner'],['folders','owner'],['patrons','owner'],['borrow_requests','owner'],['library_members','owner'],['library_members','member'],['profiles','id']].forEach(([t,c])=>chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:`${c}=eq.${me}`},ev=>{if(t==='books'&&mineEcho(ev))return;if(t==='profiles')loadProfile().then(renderMeta);else if(t==='dl_messages'||c==='requester')schedulePersonal();else scheduleRefresh()}));
-  chan.subscribe();loadPersonal()}
+  [['dl_messages','owner'],['dl_messages','member'],['borrow_requests','requester'],['books','owner'],['book_private','owner'],['loans','owner'],['folders','owner'],['patrons','owner'],['borrow_requests','owner'],['library_members','owner'],['library_members','member'],['profiles','id']].forEach(([t,c])=>chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:`${c}=eq.${me}`},ev=>{if(LOCAL.echo(t,ev)||t==='books'&&mineEcho(ev))return;LOCAL.stale(t);if(t==='profiles')loadProfile().then(renderMeta);else if(t==='dl_messages'||c==='requester')schedulePersonal();else scheduleRefresh()}));
+  {let first=true;chan.subscribe(st=>{const up=st==='SUBSCRIBED';LOCAL.live(up);if(up){if(!first)scheduleRefresh();first=false}})}loadPersonal()}
 
 function renderMeta(){try{$('#a-gkey').value=localStorage.getItem('dl_gkey')||''}catch{}$('#lib-title').textContent=lib.name||'My library';const an=lib.name||'?';$('#avatar').textContent=an.trim().charAt(0).toUpperCase();$('#avatar').style.background=`hsl(${hue(an)} 45% 42%)`;$('#mycode').textContent=lib.code||'······';$('#a-name').value=lib.displayName||meName||lib.name||'';$('#a-lib').value=lib.name||'';$('#a-cur').value=lib.currency||'KWD';$('#curlbl').textContent='('+(lib.currency||'KWD')+')';
   $('#acc-who').textContent='Signed in as '+(meEmail||lib.displayName||meName||'you');
@@ -1451,12 +1460,14 @@ $('#bf').onsubmit=async e=>{e.preventDefault();const o0=editing&&books.find(b=>b
   const old=editing&&books.find(b=>b.id===editing);d.added=old?.added||Date.now();if(coverData)d.cover=coverData;
   $('#savebtn').disabled=true;try{await saveBook(d,editing||undefined);toast(old?'Changes saved':`Saved “${d.title}”`);resetForm();if(old)backToBook(old.id)}catch{toast('Could not save. Try again.')}$('#savebtn').disabled=false};
 const showCov=()=>{let pv=$('#covprev');if(!pv){pv=Object.assign(document.createElement('img'),{id:'covprev',className:'covprev',alt:''});pv.setAttribute('onerror','__covNext(this)');pv.setAttribute('onload','__covLoad(this)');$('#pz').prepend(pv)}$('#pz').classList.toggle('has',!!coverData);$('#pz .pzt b').textContent=coverData?'Change photo':'Add a photo';pv.hidden=!coverData;if(coverData){const i=$('#bf').elements.isbn.value;pv.dataset.alt=coverAlts(i).filter(x=>x!==coverData).join('|');pv.src=coverData}};
-async function shrinkPhoto(f,item){const bm=await createImageBitmap(f);const w=Math.min(bm.width,item?480:320),h=Math.max(1,Math.round(bm.height*w/bm.width));const c=Object.assign(document.createElement('canvas'),{width:w,height:h});const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bm,0,0,w,h);return c.toDataURL('image/jpeg',.68)}
+/* big camera pictures are opened at a reduced size, which is much faster than opening them whole */
+async function openPic(f){const u=URL.createObjectURL(f);try{const i=new Image();i.decoding='async';i.src=u;await new Promise((r,j)=>{i.onload=r;i.onerror=j});i.w=i.naturalWidth;i.h=i.naturalHeight;if(!i.w)throw 0;return i}catch{const b=await createImageBitmap(f);return{w:b.width,h:b.height,b}}finally{setTimeout(()=>URL.revokeObjectURL(u),4000)}}
+async function shrinkPhoto(f,item){const bm=await openPic(f);const w=Math.min(bm.w,item?480:320),h=Math.max(1,Math.round(bm.h*w/bm.w));const c=Object.assign(document.createElement('canvas'),{width:w,height:h});const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.imageSmoothingQuality='high';g.drawImage(bm.b||bm,0,0,w,h);return c.toDataURL('image/jpeg',.68)}
 async function formPhoto(f){if(!f)return;try{coverData=await shrinkPhoto(f,$('#bf').classList.contains('itemmode'));showCov();$('#covstat').textContent='Photo ready. Press Save to keep it.'}catch{$('#covstat').textContent='Could not read that picture. Try a JPG or PNG.'}}
 $('#coverin').onchange=$('#coverin2').onchange=$('#coverin3').onchange=e=>{const f=e.target.files[0];e.target.value='';formPhoto(f)};
 /* change the photo straight from the book or item, no form */
 async function photoFor(b,f){if(!f)return;let u;try{u=await shrinkPhoto(f,tagsOf(b).includes('item'))}catch{toast('Could not read that picture. Try a JPG or PNG.');return}
-  const cur=books.find(x=>x.id===b.id)||b;try{await saveBook({...cur,cover:u},b.id);toast('Photo saved')}catch{}}
+  try{const w=quick(b,()=>({cover:u}),'Photo changed');toast('Photo saved');await w}catch{}}
 const formOpen=()=>location.hash==='#add'&&!$('#bf').hidden;
 addEventListener('paste',async e=>{const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(!f||!signed||guest||!$('#ov').hidden)return;
   if(!$('#pv').hidden){const b=pvRo?null:curB();if(!b)return;e.preventDefault();if(b.cover&&!await ask('Replace the photo?','The picture you pasted becomes the new photo.',null,'Replace'))return;await photoFor(b,f)}
@@ -3087,7 +3098,7 @@ function beep(ok){if(LS.get('dl_beep','1')!=='1')return;try{ac=ac||new AudioCont
 /* the pages behind are not redrawn while the desk is open: that keeps every scan quick */
 {const _ra=renderAll;renderAll=function(){if(!D.hidden){behind=true;paintCard();paintRows();return}_ra()}}
 function openDesk(m){if(!signed||guest)return;closeDlg();closePanel();if(!$('#pd').hidden)closePatron();mode=MODES[m]?m:'look';toBox=null;ckMiss=null;adding=null;waitL=[];cur=null;rows=[];n={};last={};due=due||plusDays(14);
-  D.innerHTML=`<header><h2>Scan desk</h2><span class="dk-n" aria-live="polite"></span><label class="dk-ck"><input type="checkbox" id="dk-snd" ${LS.get('dl_beep','1')==='1'?'checked':''}>Sound</label><label class="dk-ck"><input type="checkbox" id="dk-auto" ${LS.get('dl_desk','')==='1'?'checked':''}>Open when I enter the website</label><button type="button" id="dk-x">Close</button></header>
+  D.innerHTML=`<header><button type="button" id="dk-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Close</button><h2>Scan desk</h2><span class="dk-n" aria-live="polite"></span><label class="dk-ck"><input type="checkbox" id="dk-snd" ${LS.get('dl_beep','1')==='1'?'checked':''}>Sound</label><label class="dk-ck"><input type="checkbox" id="dk-auto" ${LS.get('dl_desk','')==='1'?'checked':''}>Open when I enter the website</label></header>
   <nav role="group" aria-label="What a scan does">${Object.entries(MODES).map(([k,[l,t]])=>`<button type="button" data-dm="${k}"><b>${l}</b><small>${t}</small></button>`).join('')}</nav>
   <p class="hs-focus" hidden>Click this page once so the scanner can write here.</p><div class="dk-set"></div><main><div class="dk-main"><section class="dk-card" aria-live="polite"></section><div class="dk-x"></div></div><section class="dk-log"><h3>This session</h3><div class="dk-rows"></div></section></main>`;
   D.hidden=false;document.body.style.overflow='hidden';document.activeElement?.blur?.();paint();focusNote();codeIndex()}
@@ -3304,8 +3315,8 @@ function papHTML(b){const d=tr(b).warranty_until||'',n=wLeft(b),R=RC.get(b.id);
   return `<div class="xcard"><b>Warranty</b><span class="small ${n!==null&&n<=30?'':'mut'}">${n===null?'No warranty date yet.':n<0?`Ended ${daysTxt(-n)} ago`:n===0?'Ends today':`${daysTxt(n)} left`}</span><div class="row" style="gap:8px"><input type="date" id="pw-d" aria-label="Warranty ends on" value="${esc(d)}" style="width:auto"><button type="button" class="sm" data-wy="1">1 year</button><button type="button" class="sm" data-wy="2">2 years</button>${d?'<button type="button" class="sm" id="pw-cal">Add to my calendar</button><button type="button" class="sm ghost" id="pw-x">Clear</button>':''}</div><small class="mut">${b.boughtOn?'Years are counted from the day you bought it, '+esc(fmtD(b.boughtOn))+'.':'Years are counted from today. Add the day you bought it in Edit to count from there.'}</small></div>
   <div class="xcard"><b>Receipts</b><div class="phb"><span class="btn filebtn">Take photo<input type="file" id="pr-cam" accept="image/*" capture="environment" aria-label="Take a photo of the receipt"></span><span class="btn filebtn">Upload<input type="file" id="pr-up" accept="image/*" aria-label="Upload a receipt"></span></div>${R?`<div class="rcg">${R.map(r=>`<button type="button" data-rc="${esc(r.id)}" aria-label="Open the receipt"><img src="${esc(r.photo)}" alt=""><small>${esc(new Date(r.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</small></button>`).join('')||'<p class="mut small">No receipts yet.</p>'}</div>`:trackOK===false?`<p class="mut small">${setupMsg}</p>`:'<p class="mut small">Loading…</p>'}</div>`}
 async function loadRc(b){if(RC.has(b.id)||trackOK===false||!me)return;try{await freshReady();const {data,error}=await sb.from('dl_receipts').select('*').eq('book_id',b.id).eq('owner',me).order('created_at',{ascending:false});if(error)throw error;RC.set(b.id,data||[])}catch(e){if(noTable(e))trackOK=false;else return}if(pvB===b.id&&ptab==='pap')renderPanel()}
-async function addRc(b,f){if(!f)return;let u;try{const bm=await createImageBitmap(f);let k=Math.min(1,1500/Math.max(bm.width,bm.height)),q=.75;for(;;){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q);if(u.length<680000)break;k*=.8;q=Math.max(.5,q-.08)}}catch{toast('Could not read that picture. Try a JPG or PNG.');return}
-  const row={id:newId(),owner:me,book_id:b.id,photo:u,created_at:new Date().toISOString()};toast('Saving the receipt…');const {error}=await sb.from('dl_receipts').insert(row);if(error){if(noTable(error))trackOK=false;toast(noTable(error)?setupMsg:'Could not save. Check your connection and try again.');return}RC.set(b.id,[row,...(RC.get(b.id)||[])]);toast('Receipt saved');if(pvB===b.id)renderPanel()}
+async function addRc(b,f){if(!f)return;let u;try{const bm=await openPic(f);let k=Math.min(1,1500/Math.max(bm.w,bm.h)),q=.75;for(;;){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.w*k));c.height=Math.max(1,Math.round(bm.h*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm.b||bm,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q);if(u.length<680000)break;k*=.8;q=Math.max(.5,q-.08)}}catch{toast('Could not read that picture. Try a JPG or PNG.');return}
+  const row={id:newId(),owner:me,book_id:b.id,photo:u,created_at:new Date().toISOString()};const {error}=await sb.from('dl_receipts').insert(row);if(error){if(noTable(error))trackOK=false;toast(noTable(error)?setupMsg:'Could not save. Check your connection and try again.');return}RC.set(b.id,[row,...(RC.get(b.id)||[])]);toast('Receipt saved');if(pvB===b.id)renderPanel()}
 const whereRow=b=>isOff(b)&&trackOK!==false&&!b._ro?`<div class="whr"><b>Where is it now?</b><div>${placeChips(placeOf(b),'data-pl')}</div></div>`:'';
 const boxCard=b=>trackOK===false?'':`<div class="xcard"><b>Box</b><div class="row" style="gap:8px"><select id="p-box" aria-label="Box" style="flex:1 1 200px"><option value="">Not in a box</option>${BX.map(x=>`<option value="${esc(x.id)}" ${tr(b).box_id===x.id?'selected':''}>${esc([x.name,x.room].filter(Boolean).join(' · '))}</option>`).join('')}<option value="__new">+ New box…</option></select>${boxOf(b)?`<button type="button" class="sm" data-box="${esc(boxOf(b).id)}">Open the box</button>`:''}</div></div>`;
 {const _rp=renderPanel;renderPanel=function(){if(['pw-d'].includes(document.activeElement?.id)&&$('#pv').contains(document.activeElement))document.activeElement.blur();_rp.apply(this,arguments);if(pvRo||!pvB||$('#pv').hidden)return;const b=curB();if(!b)return;if(ptab==='hist')loadHist(b);if(ptab==='pap')loadRc(b)}}
@@ -3349,7 +3360,7 @@ function fill(d){const[c,,,i]=state(),n=i.wait.length;d.innerHTML=`<h3>${c==='ok
   $('#tx').onclick=closeDlg;const on=(q,f)=>{const e=d.querySelector(q);if(e)e.onclick=f};on('#sy-go',async e=>{e.target.disabled=true;if(!(await LOCAL.reach())){toast('No internet yet. Your changes are safe on this device.');e.target.disabled=false;return}LOCAL.flush()});on('#sy-re',()=>LOCAL.retry());
   on('#sy-dr',async()=>{closeDlg();if(await ask('Discard these changes?','They are removed from this device and never reach your account.',null,'Discard',true))LOCAL.drop()});on('#sy-no',async()=>{try{await Notification.requestPermission()}catch{}paint()})}
 $('#syncb').onclick=()=>{openDlg('<div id="syd"></div>');fill($('#syd'))};
-document.addEventListener('dl-sync',()=>{clearTimeout(paint.t);paint.t=setTimeout(paint,60)});{const _rm=renderMeta;renderMeta=function(){_rm.apply(this,arguments);paint()}}
+document.addEventListener('dl-sync',()=>{const i=LOCAL.info();clearTimeout(paint.t);paint.t=setTimeout(paint,i.net&&i.wait.length&&!i.bad.length?1500:60)});{const _rm=renderMeta;renderMeta=function(){_rm.apply(this,arguments);paint()}}
 document.addEventListener('dl-synced',async e=>{const n=e.detail.n,m=things(n)+(n===1?' is':' are')+' saved to your account.';const b=$('#syncok');b.innerHTML=IC.ok+`<span><b>Backed up</b> ${esc(m)}</span>`;b.hidden=false;clearTimeout(b.t);b.t=setTimeout(()=>b.hidden=true,7000);
   try{if('Notification' in window&&Notification.permission==='granted'){const o={body:m,icon:'icon-192.png',badge:'icon-192.png',tag:'dl-sync'};const r=await navigator.serviceWorker?.getRegistration();if(r?.showNotification)await r.showNotification('Your library is backed up',o);else new Notification('Your library is backed up',o)}}catch{}});
 /* signing out removes the copy from this device, so nothing may still be waiting */
@@ -4075,6 +4086,7 @@ html[dir=rtl] .bv-top :is(.ptitle,.pauth,.bv-sub){text-align:right}
 @media(max-width:900px){#syncb.ok{display:none}#syncb{width:38px;padding:0;justify-content:center}#syncb span{display:none}}
 #syncok{position:fixed;inset-inline:12px;top:calc(14px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100% - 24px);z-index:95;display:flex;align-items:center;gap:12px;padding:13px 20px;border-radius:16px;background:#1d6b46;color:#fff;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}#syncok[hidden]{display:none}#syncok b{margin-inline-end:4px}
 .syl{margin:10px 0;padding-inline-start:20px;max-height:34vh;overflow:auto}.syl li{margin:4px 0}#syd h3{margin:0 0 6px}
+#dk-x{display:inline-flex;align-items:center;gap:6px;padding-inline:12px 18px}#dk-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}html[dir=rtl] #dk-x svg{transform:scaleX(-1)}
 </style>
 </body>
 </html>
